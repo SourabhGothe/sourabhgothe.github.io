@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Learn</title>
+<link rel="stylesheet" href="assets/learn.css">
+<script src="assets/learn.js"></script>
+<script src="assets/catalog.js"></script>
+<style>
+  .hero{padding:34px 0 8px}
+  .hero h1{font-size:2.2rem;margin:0}
+  .hero p{color:var(--muted);margin:6px 0 18px;max-width:620px}
+  .bar{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center}
+  .quick{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));margin:18px 0 6px}
+  .quick .card h3{margin:0 0 6px;font-size:.95rem;color:var(--muted);font-weight:600}
+  .tracks{grid-template-columns:repeat(auto-fill,minmax(310px,1fr));margin-top:22px}
+  .track h2{margin:0;font-size:1.15rem;display:flex;gap:10px;align-items:center}
+  .track .ic{width:34px;height:34px;display:grid;place-items:center;border-radius:9px;background:var(--surface-2);color:var(--accent);font-weight:700;font-family:var(--mono);font-size:.9rem}
+  .track p{color:var(--muted);font-size:.9rem;margin:6px 0 10px}
+  .topic{display:flex;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line);font-size:.94rem}
+  .topic .t{flex:1;min-width:0}
+  .topic.soon .t{color:var(--faint)}
+  .meter{width:52px;height:6px;background:var(--surface-2);border-radius:9px;overflow:hidden;flex:none}
+  .meter i{display:block;height:100%;background:var(--good)}
+  .results .topic{border-top:none;border-bottom:1px solid var(--line)}
+  .counts{color:var(--faint);font-size:.85rem}
+  kbd{font-family:var(--mono);font-size:.8rem;border:1px solid var(--line);border-bottom-width:2px;border-radius:5px;padding:0 5px;color:var(--muted)}
+</style>
+</head>
+<body>
+<header class="top"><div class="wrap"><a class="brand" href="./">Learn<span>.</span></a><span class="sp"></span><span class="counts" id="counts"></span></div></header>
+<main class="wrap">
+  <section class="hero">
+    <h1>What do you want to revise?</h1>
+    <p>Interactive notes for ML, maths, GenAI, system design and DSA — built to be understood once and remembered for good. Every page ends in a quiz.</p>
+    <div class="bar"><input type="search" id="q" placeholder="Search topics: roc, lora, monotonic stack, bayes…" aria-label="Search topics"><kbd>/</kbd></div>
+  </section>
+  <section class="results card" id="results" hidden></section>
+  <section class="quick" id="quick"></section>
+  <section class="grid tracks" id="tracks"></section>
+</main>
+<footer class="wrap">Personal study site · progress is stored only in this browser.</footer>
+<script>
+(function(){
+  const C = window.LEARN_CATALOG, P = window.LearnProgress;
+  const all = C.flatMap(tr=>tr.topics.map(t=>({...t, track:tr.title})));
+  const esc = s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  function row(t, showTrack){
+    const m = t.status==='ready' ? Math.round(P.mastery(t.id, t.q||0)*100) : 0;
+    const title = t.status==='ready' ? `<a href="${esc(t.href)}">${esc(t.title)}</a>` : esc(t.title);
+    return `<div class="topic ${t.status}"><span class="t">${title}${showTrack?` <span class="muted small">· ${esc(t.track)}</span>`:''}</span>
+      ${t.status==='ready' ? `<span class="meter" title="${m}% of quiz solid"><i style="width:${m}%"></i></span>` : '<span class="pill">soon</span>'}</div>`;
+  }
+  function render(){
+    document.getElementById('tracks').innerHTML = C.map(tr=>`<article class="card track"><h2><span class="ic">${esc(tr.icon)}</span>${esc(tr.title)}</h2>
+      <p>${esc(tr.blurb)}</p>${tr.topics.map(t=>row(t)).join('')}</article>`).join('');
+    const ready = all.filter(t=>t.status==='ready');
+    document.getElementById('counts').textContent = `${ready.length} ready · ${all.length} planned`;
+    const lastId = LearnStore.get('last', null), last = all.find(t=>t.id===lastId && t.status==='ready');
+    const weak = [];
+    ready.forEach(t=>{ const q = P.topic(t.id).quiz||{}; const n = Object.values(q).filter(v=>v==='miss').length; if(n) weak.push({t,n}); });
+    weak.sort((a,b)=>b.n-a.n);
+    document.getElementById('quick').innerHTML =
+      `<div class="card"><h3>Continue</h3>${last ? row(last) : '<p class="muted small">Open any ready topic to start.</p>'}</div>
+       <div class="card"><h3>Revisit — quiz misses</h3>${weak.length ? weak.slice(0,4).map(w=>row(w.t)+`<div class="small" style="color:var(--bad);margin:-4px 0 4px">${w.n} missed</div>`).join('') : '<p class="muted small">Nothing missed yet. Take a quiz.</p>'}</div>
+       <div class="card"><h3>Ready to learn</h3>${ready.slice(0,4).map(t=>row(t)).join('')}</div>`;
+  }
+  const q = document.getElementById('q'), res = document.getElementById('results');
+  q.addEventListener('input', ()=>{
+    const s = q.value.trim().toLowerCase();
+    if(!s){ res.hidden = true; return; }
+    const terms = s.split(/\s+/);
+    const hits = all.map(t=>{ const hay = (t.title+' '+t.track+' '+(t.tags||[]).join(' ')).toLowerCase();
+        const score = terms.reduce((a,w)=>a+(hay.includes(w)?1:0),0) + (t.status==='ready'?.5:0); return {t,score}; })
+      .filter(x=>x.score>=terms.length).sort((a,b)=>b.score-a.score);
+    res.hidden = false;
+    res.innerHTML = hits.length ? hits.map(h=>row(h.t,true)).join('') : '<p class="muted">No topic yet — it may be planned under another name.</p>';
+  });
+  document.addEventListener('keydown', e=>{ if(e.key==='/' && document.activeElement!==q){ e.preventDefault(); q.focus(); } });
+  render();
+})();
+</script>
+</body>
+</html>

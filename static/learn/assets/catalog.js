@@ -1,0 +1,54 @@
+/* Learn — catalog. Add a topic here and it appears on the landing page.
+   status: 'ready' (page exists) | 'soon' (planned). q = number of quiz questions on the page. */
+window.LEARN_CATALOG = [
+  { id:'maths', title:'Maths for ML', icon:'∑', blurb:'The small set of maths that ML actually uses.', topics:[
+    {id:'linalg', title:'Linear algebra: vectors, matrices, SVD', status:'soon', tags:['dot product','norms','eigen','svd','pca']},
+    {id:'calculus', title:'Calculus & gradients', status:'soon', tags:['chain rule','sigmoid','softmax','cross-entropy gradient']},
+    {id:'probability', title:'Probability, Bayes, MLE / MAP', status:'soon', tags:['bayes','likelihood','prior','distributions']},
+    {id:'stats', title:'Statistics & A/B testing', status:'soon', tags:['p-value','confidence interval','power','hypothesis test']},
+  ]},
+  { id:'mlfund', title:'ML fundamentals', icon:'◎', blurb:'Models, generalisation, and the traps around them.', topics:[
+    {id:'regression', title:'Linear & logistic regression', status:'soon', tags:['normal equation','log-odds','bce']},
+    {id:'gd', title:'Gradient descent', status:'soon', tags:['learning rate','sgd','convergence']},
+    {id:'biasvar', title:'Bias–variance, regularisation, validation', status:'soon', tags:['overfitting','l1','l2','cross-validation','leakage']},
+    {id:'trees', title:'Trees, random forests, boosting', status:'soon', tags:['gini','xgboost','bagging']},
+    {id:'classic', title:'SVM, kNN, Naive Bayes', status:'soon', tags:['margin','kernel','distance']},
+    {id:'unsup', title:'Clustering, PCA, anomaly detection', status:'soon', tags:['k-means','gmm','pca','isolation forest']},
+  ]},
+  { id:'eval', title:'Evaluation & metrics', icon:'◐', blurb:'How to tell whether a model is any good — and for whom.', topics:[
+    {id:'metrics', title:'Classification metrics: precision, recall, ROC & PR', status:'ready', href:'ml/metrics.html', q:12,
+      tags:['precision','recall','f1','roc','auc','pr-auc','threshold','confusion matrix','imbalance','macro','micro','calibration','cost']},
+    {id:'ranking', title:'Ranking metrics: NDCG, MAP, MRR', status:'soon', tags:['recsys','search','ndcg']},
+    {id:'calibration', title:'Calibration', status:'soon', tags:['platt','isotonic','brier','reliability']},
+    {id:'online', title:'Online evaluation & experiments', status:'soon', tags:['a/b','guardrails','novelty']},
+  ]},
+  { id:'dl', title:'Deep learning', icon:'⧉', blurb:'From backprop to transformers.', topics:[
+    {id:'backprop', title:'Backprop & optimisers', status:'soon', tags:['adam','momentum','init']},
+    {id:'normreg', title:'Normalisation & dropout', status:'soon', tags:['batchnorm','layernorm']},
+    {id:'cnnrnn', title:'CNNs & RNNs', status:'soon', tags:['convolution','lstm']},
+    {id:'transformers', title:'Transformers & attention', status:'soon', tags:['self-attention','positional','kv cache']},
+    {id:'embeddings', title:'Embeddings & similarity', status:'soon', tags:['cosine','contrastive','ann']},
+  ]},
+  { id:'genai', title:'GenAI & LLMs', icon:'✦', blurb:'Building real products on top of LLMs.', topics:[
+    {id:'llmtrain', title:'Pretraining, SFT, RLHF, DPO', status:'soon', tags:['alignment','reward model']},
+    {id:'rag', title:'RAG end to end', status:'soon', tags:['chunking','retrieval','rerank','hybrid search']},
+    {id:'finetune', title:'Fine-tune vs RAG vs prompt; LoRA', status:'soon', tags:['lora','qlora','peft']},
+    {id:'agents', title:'Agents & tool calling', status:'soon', tags:['react','memory','planning']},
+    {id:'llmeval', title:'LLM evaluation & guardrails', status:'soon', tags:['llm-as-judge','hallucination','safety']},
+    {id:'serving', title:'Serving, quantization, cost & latency', status:'soon', tags:['vllm','int8','batching']},
+  ]},
+  { id:'design', title:'ML system design', icon:'▦', blurb:'A repeatable way to design ML systems out loud.', topics:[
+    {id:'template', title:'The design template', status:'soon', tags:['requirements','metrics','data','serving']},
+    {id:'cases', title:'Worked case studies', status:'soon', tags:['assistant','document understanding','categorisation']},
+  ]},
+  { id:'dsa', title:'DSA patterns (C++)', icon:'{ }', blurb:'Patterns, not problems: recognise, then apply.', topics:[
+    {id:'hashing', title:'Hashing & counting', status:'soon', tags:['unordered_map','prefix sum']},
+    {id:'stack', title:'Stacks & monotonic stacks', status:'soon', tags:['next greater','parsing']},
+    {id:'graphs', title:'BFS / DFS on grids & graphs', status:'soon', tags:['islands','multi-source bfs']},
+    {id:'topo', title:'Topological sort', status:'soon', tags:['kahn','dag']},
+    {id:'dp', title:'Dynamic programming', status:'soon', tags:['memo','tabulation','knapsack']},
+    {id:'heap', title:'Heaps & streaming', status:'soon', tags:['priority_queue','top-k','median']},
+    {id:'intervals', title:'Intervals & binary search on answer', status:'soon', tags:['merge','sweep']},
+    {id:'complexity', title:'Complexity & amortized analysis', status:'soon', tags:['big-o','amortized']},
+  ]},
+];

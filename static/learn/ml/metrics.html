@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Classification metrics</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<script src="../assets/learn.js"></script>
+<style>
+  .lab{display:grid;gap:14px;grid-template-columns:1.35fr 1fr}
+  @media(max-width:900px){.lab{grid-template-columns:1fr}}
+  canvas{width:100%;display:block;background:var(--surface-2);border-radius:10px;touch-action:none}
+  .ctl{display:grid;gap:10px}
+  .ctl label{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;font-size:.9rem;color:var(--muted)}
+  @media(max-width:520px){.ctl label{grid-template-columns:1fr 64px}.ctl label input{grid-column:1/-1;order:3}}
+  .ctl output{font-family:var(--mono);color:var(--text);text-align:right}
+  .cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;font-size:.9rem;align-items:stretch}
+  .cm div{padding:10px;border-radius:9px;background:var(--surface-2);text-align:center}
+  .cm .h{background:none;color:var(--muted);font-size:.8rem;padding:4px}
+  .cm b{display:block;font-family:var(--mono);font-size:1.15rem}
+  .cm .tp{outline:2px solid var(--pos)} .cm .fn{outline:1px dashed var(--pos)}
+  .cm .fp{outline:1px dashed var(--neg)} .cm .tn{outline:2px solid var(--neg)}
+  .mets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+  .mets div{background:var(--surface-2);border-radius:9px;padding:8px 10px}
+  .mets span{display:block;color:var(--muted);font-size:.78rem}
+  .mets b{font-family:var(--mono);font-size:1.05rem}
+  .curves{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  @media(max-width:620px){.curves{grid-template-columns:1fr}}
+  .cap{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem;margin:6px 2px 0}
+  .cap b{color:var(--text);font-family:var(--mono)}
+  .legend{display:flex;gap:14px;font-size:.85rem;color:var(--muted);margin:6px 2px}
+  .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+  .exp{counter-reset:e}
+  .exp details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;background:var(--surface)}
+  .exp summary{cursor:pointer;font-weight:600}
+  .exp summary::before{counter-increment:e;content:"Experiment " counter(e) " · ";color:var(--accent)}
+  .exp details p{color:var(--muted)}
+  .preset{margin-top:6px}
+</style>
+</head>
+<body data-topic="metrics">
+<header class="top"><div class="wrap"><a class="brand" href="../">Learn<span>.</span></a><span class="crumbs">/ Evaluation &amp; metrics / Classification metrics</span></div></header>
+<main class="wrap">
+<h1>Precision, recall, ROC &amp; PR — by playing with them</h1>
+<p class="lede">A classifier gives every example a <b>score</b>. You choose a <b>threshold</b>. Everything above it is flagged positive. Every metric on this page is just a different way of counting what that one cut did.</p>
+<nav class="toc"><a href="#lab">The lab</a><a href="#four">Four boxes</a><a href="#pr">Precision vs recall</a><a href="#roc">ROC &amp; AUC</a><a href="#prc">PR curve</a><a href="#imb">Imbalance</a><a href="#f1">F1 &amp; averaging</a><a href="#cost">Picking a threshold</a><a href="#cal">Calibration</a><a href="#quiz">Quiz</a><a href="#sheet">Cheat sheet</a></nav>
+
+<h2 id="lab">The lab</h2>
+<p class="muted">Two bell curves: the scores your model gives to real <span style="color:var(--neg)">negatives</span> and real <span style="color:var(--pos)">positives</span>. Drag the threshold line (or use the slider). Everything below updates.</p>
+<div class="lab">
+  <div class="card">
+    <canvas id="dist" height="250" aria-label="Score distributions with threshold"></canvas>
+    <div class="legend"><span><i class="sw" style="background:var(--neg)"></i>negatives</span><span><i class="sw" style="background:var(--pos)"></i>positives</span><span>scaled by how many of each exist</span></div>
+    <div class="ctl" style="margin-top:8px">
+      <label>Threshold <input type="range" id="th" min="-3" max="6" step="0.01" value="1.5"><output id="tho"></output></label>
+      <label>Model quality (separation) <input type="range" id="sep" min="0" max="4" step="0.05" value="2"><output id="sepo"></output></label>
+      <label>Positives in data <input type="range" id="prev" min="0" max="100" step="1" value="60"><output id="prevo"></output></label>
+    </div>
+    <div class="preset"><button class="btn" data-p="fraud">Fraud-like (0.5% positive)</button> <button class="btn" data-p="balanced">Balanced</button> <button class="btn" data-p="random">Useless model</button></div>
+  </div>
+  <div class="card">
+    <div class="cm" id="cm"></div>
+    <div class="mets" id="mets"></div>
+    <p class="small muted" style="margin-top:10px">Out of <span class="mono">10,000</span> examples.</p>
+  </div>
+</div>
+<div class="curves">
+  <div class="card"><canvas id="roc" height="260" aria-label="ROC curve"></canvas><div class="cap"><span>ROC: TPR vs FPR</span><span>AUC <b id="auc"></b></span></div></div>
+  <div class="card"><canvas id="prc" height="260" aria-label="Precision-recall curve"></canvas><div class="cap"><span>PR: precision vs recall</span><span>AP <b id="ap"></b> · baseline <b id="base"></b></span></div></div>
+</div>
+
+<h2 id="four">The four boxes — the only thing you must remember</h2>
+<div class="two">
+  <div class="idea"><b>Name = was I right? + what did I say?</b><br>
+  <b>T</b>rue/<b>F</b>alse = was the prediction correct. <b>P</b>ositive/<b>N</b>egative = what the model <i>said</i>.<br>
+  So a <b>false positive</b> = said positive, was wrong (a false alarm). A <b>false negative</b> = said negative, was wrong (a miss).</div>
+  <div class="idea"><b>Every metric = one box ÷ a row or a column.</b><br>
+  Divide by the <i>truth</i> (what really is positive): recall, FPR.<br>
+  Divide by the <i>prediction</i> (what I flagged): precision.</div>
+</div>
+
+<h2 id="pr">Precision vs recall</h2>
+<div class="two">
+  <div class="card"><h3 style="margin-top:0">Precision = TP / (TP + FP)</h3><p><b>"When I raise the alarm, how often am I right?"</b> Purity of the flagged pile. Hurt by <span style="color:var(--neg)">false alarms</span>.</p><p class="muted small">Think: a spam filter that dumps real mail into spam has bad precision.</p></div>
+  <div class="card"><h3 style="margin-top:0">Recall = TP / (TP + FN)</h3><p><b>"Of everything real, how much did I catch?"</b> Coverage. Hurt by <span style="color:var(--pos)">misses</span>. Also called TPR or sensitivity.</p><p class="muted small">Think: a fraud model that lets fraud through has bad recall.</p></div>
+</div>
+<div class="idea trap"><b>The threshold rule.</b> Raise the threshold → you flag fewer things. The flagged set only shrinks, so <b>recall can never go up</b>. Precision <i>usually</i> rises but is not guaranteed (you can drop a true positive and keep the false ones). Try it in the lab.</div>
+
+<h2 id="roc">ROC curve &amp; AUC</h2>
+<p>Sweep the threshold from very high to very low and plot one point per threshold: <b>x = FPR</b> (false alarms ÷ all real negatives), <b>y = TPR</b> (recall). Top-left is perfect. The diagonal is a coin flip.</p>
+<div class="idea"><b>What AUC really means.</b> Pick one random positive and one random negative. <b>AUC = the probability the model scores the positive higher.</b> 0.5 = coin flip. 1.0 = always. 0.3 = it's ranking <i>backwards</i> — a flipped label or sign bug. It says nothing about any single threshold.</div>
+<div class="formula">AUC = P( score(random positive) &gt; score(random negative) )</div>
+
+<h2 id="prc">Precision–recall curve</h2>
+<p>Same sweep, different axes: <b>x = recall</b>, <b>y = precision</b>. The area under it is often reported as <b>AP</b> (average precision) or PR-AUC.</p>
+<div class="idea"><b>Baseline is not 0.5.</b> A random model's precision equals the fraction of positives in the data. With 2% positives, random PR-AUC ≈ <b>0.02</b>. That's why the PR curve is honest on rare events.</div>
+
+<h2 id="imb">Imbalance: why ROC can look great while the product is useless</h2>
+<p>Press <b>Fraud-like</b> in the lab, then move only the <i>Positives in data</i> slider. Watch the ROC curve: <b>it doesn't move at all</b>, because TPR and FPR are each divided within one class. Now watch precision and the PR curve collapse.</p>
+<div class="idea trap"><b>Why:</b> FPR = 1% sounds tiny. But 1% of 9,950 legitimate transactions is ~100 false alarms, against maybe 40 real frauds caught. Precision ≈ 0.29: most alerts are wrong. ROC hides this; PR shows it. And accuracy? Predicting "never fraud" scores 99.5%.</div>
+
+<h2 id="f1">F1, F-beta, macro vs micro</h2>
+<div class="two">
+  <div class="card"><h3 style="margin-top:0">F1 = harmonic mean</h3><div class="formula">F1 = 2·P·R / (P + R)</div><p>The harmonic mean is dragged down by the smaller number. P = 0.9, R = 0.1 → F1 = <b>0.18</b>, not 0.5. You can't hide one bad number behind a good one.</p>
+  <p class="small muted">F-beta: β &gt; 1 weights recall more (F2 for fraud), β &lt; 1 weights precision more.</p>
+  <label class="small muted">Try: P <input type="range" id="fp" min="0" max="1" step="0.01" value="0.9"> R <input type="range" id="fr" min="0" max="1" step="0.01" value="0.1"></label>
+  <p class="mono" id="fout"></p></div>
+  <div class="card"><h3 style="margin-top:0">Multi-class averaging</h3>
+  <p><b>Macro</b>: compute F1 per class, then average — every class counts equally, so small classes matter.</p>
+  <p><b>Micro</b>: pool all TP/FP/FN, then compute — big classes dominate (equals accuracy for single-label).</p>
+  <div class="idea trap" style="margin:8px 0 0"><b>Macro 0.55, micro 0.92</b> → great on the big classes, bad on the small ones. Look at per-class recall.</div></div>
+</div>
+
+<h2 id="cost">Picking a threshold: let the costs decide</h2>
+<p>0.5 is not special. Choose the threshold that minimises <b>expected cost</b> — on the <i>validation</i> set, never the test set.</p>
+<div class="card">
+  <div class="ctl">
+    <label>Cost of a miss (FN) <input type="range" id="cfn" min="1" max="200" step="1" value="50"><output id="cfno"></output></label>
+    <label>Cost of a false alarm (FP) <input type="range" id="cfp" min="1" max="200" step="1" value="5"><output id="cfpo"></output></label>
+  </div>
+  <canvas id="costc" height="170" style="margin-top:10px" aria-label="Expected cost vs threshold"></canvas>
+  <div class="cap"><span>Total cost vs threshold (uses the lab's model)</span><span>best threshold <b id="best"></b> <button class="btn" id="usebest" style="margin-left:8px;padding:3px 9px">Use it</button></span></div>
+</div>
+<p class="muted small">Expensive misses (fraud, a missed tax deduction) push the threshold down: favour recall. Expensive false alarms (auto-categorising without asking, a wrong "you qualify" push) push it up: favour precision.</p>
+
+<h2 id="cal">Calibration, in one paragraph</h2>
+<p>Ranking well (high AUC) is different from the score <i>meaning</i> a probability. If transactions scored 0.9 turn out to be fraud only 40% of the time, the model is <b>miscalibrated</b>. Check with a reliability diagram or Brier score; fix with Platt scaling or isotonic regression on held-out data. Matters whenever a score drives a decision or is shown to a user.</p>
+
+<h2 id="quiz">Quiz — think first, then reveal</h2>
+<p class="muted small">Answer in your head, reveal, and be honest. Misses show up on the home page under “Revisit”.</p>
+<section class="quiz" data-topic="metrics">
+  <div class="q" data-id="acc"><div class="p">A fraud model has 99.5% accuracy. Is it good?</div><div class="a">Probably not. If 0.5% are fraud, “never fraud” also scores 99.5%. Ask for precision, recall and PR-AUC on the fraud class, and the cost of each error.</div></div>
+  <div class="q" data-id="thr"><div class="p">You raise the threshold from 0.5 to 0.7. What happens to precision and recall? Can recall go up?</div><div class="a">Recall falls or stays the same — never rises, because the flagged set only shrinks. Precision usually rises but isn't guaranteed.</div></div>
+  <div class="q" data-id="auc-useless"><div class="p">ROC-AUC is 0.95, but the business says the model is useless. How?</div><div class="a">Heavy imbalance: a small FPR still means many false alarms in absolute numbers, so precision at a useful recall is poor. Or a bad operating threshold, miscalibration, or the offline metric doesn't match the business goal. Show PR-AUC and precision at the chosen threshold.</div></div>
+  <div class="q" data-id="auc03"><div class="p">Your AUC is 0.3. What happened, and what's the quick fix?</div><div class="a">It ranks backwards: flipped labels, a sign bug, or the wrong column. Flipping scores gives 0.7 — but find the bug rather than ship the flip.</div></div>
+  <div class="q" data-id="f1"><div class="p">Precision 0.9, recall 0.1. Compute F1. What does it tell you?</div><div class="a">F1 = 2·0.9·0.1 / 1.0 = 0.18. What it flags is right, but it misses 90%. Too conservative: lower the threshold if precision can afford it.</div></div>
+  <div class="q" data-id="which"><div class="p">When do you prefer recall over precision? One Intuit-style example of each.</div><div class="a">Recall when a miss is expensive: fraud, a missed deduction. Precision when a false alarm is expensive or annoying: silently auto-categorising a transaction, a wrong “you qualify” notification.</div></div>
+  <div class="q" data-id="sameauc"><div class="p">Two models have the same ROC-AUC. Can one be much better for the business?</div><div class="a">Yes. AUC averages over all thresholds; the business uses one region (say the top 1% of scores). Curves can cross. Compare at the operating point, or use partial AUC.</div></div>
+  <div class="q" data-id="prbase"><div class="p">PR-AUC of a random classifier on data with 2% positives?</div><div class="a">About 0.02 — the positive rate.</div></div>
+  <div class="q" data-id="macro"><div class="p">Macro-F1 is 0.55 but micro-F1 is 0.92. What does that say?</div><div class="a">Good on large classes, bad on small ones. Check per-class recall; consider class weights, resampling or more data for the small classes.</div></div>
+  <div class="q" data-id="calib"><div class="p">Scores of 0.9 are fraud only 40% of the time. What catches this, and how do you fix it?</div><div class="a">Calibration — reliability diagram or Brier score. Fix with Platt scaling or isotonic regression on held-out data; re-check after every retrain.</div></div>
+  <div class="q" data-id="testthr"><div class="p">Why can't you choose the threshold on the test set?</div><div class="a">That leaks test information into a decision, so the reported performance is optimistic. Tune on validation (or CV); touch test once.</div></div>
+  <div class="q" data-id="roc-imb"><div class="p">You cut the share of positives in half (same model). What happens to the ROC curve, and to the PR curve?</div><div class="a">ROC doesn't change: TPR and FPR are each computed within one class. PR drops: the same FPR now produces more false alarms relative to true positives, so precision falls.</div></div>
+</section>
+
+<h2 id="sheet">Cheat sheet</h2>
+<table>
+<tr><th>Metric</th><th>Formula</th><th>Plain words</th></tr>
+<tr><td>Precision</td><td class="mono">TP / (TP+FP)</td><td>flagged → how many right</td></tr>
+<tr><td>Recall, TPR</td><td class="mono">TP / (TP+FN)</td><td>real positives → how many caught</td></tr>
+<tr><td>FPR</td><td class="mono">FP / (FP+TN)</td><td>real negatives → how many falsely flagged</td></tr>
+<tr><td>Specificity</td><td class="mono">TN / (TN+FP) = 1 − FPR</td><td>real negatives → how many left alone</td></tr>
+<tr><td>Accuracy</td><td class="mono">(TP+TN) / all</td><td>misleading under imbalance</td></tr>
+<tr><td>F1</td><td class="mono">2PR / (P+R)</td><td>harmonic mean; punishes the weak one</td></tr>
+<tr><td>ROC-AUC</td><td class="mono">P(s₊ &gt; s₋)</td><td>ranking quality; ignores prevalence; random = 0.5</td></tr>
+<tr><td>PR-AUC / AP</td><td class="mono">area under P vs R</td><td>honest on rare positives; random = prevalence</td></tr>
+</table>
+</main>
+<footer class="wrap"><a href="../">← All topics</a></footer>
+
+<script>
+(function(){
+  const $ = id=>document.getElementById(id);
+  const css = n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const N = 10000;
+  // standard normal CDF
+  function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y;}
+  const Phi = z=>.5*(1+erf(z/Math.SQRT2));
+  const pdf = z=>Math.exp(-z*z/2)/Math.sqrt(2*Math.PI);
+  const st = {th:1.5, sep:2, prev:.06};
+  const PREV = v=>{ // slider 0..100 → log scale 0.5%..50%
+    return Math.exp(Math.log(.005) + (Math.log(.5)-Math.log(.005))*v/100); };
+  const PREVinv = p=>Math.round(100*(Math.log(p)-Math.log(.005))/(Math.log(.5)-Math.log(.005)));
+  function stats(th, sep=st.sep, prev=st.prev){
+    const tpr = 1-Phi(th-sep), fpr = 1-Phi(th);
+    const P = N*prev, Ng = N-P;
+    const TP=tpr*P, FN=P-TP, FP=fpr*Ng, TN=Ng-FP;
+    const prec = TP+FP>0 ? TP/(TP+FP) : 1;
+    return {tpr,fpr,TP,FN,FP,TN,prec,rec:tpr,acc:(TP+TN)/N,f1: (prec+tpr)>0?2*prec*tpr/(prec+tpr):0, spec:1-fpr};
+  }
+  const XMIN=-4, XMAX=8;
+  function setup(c){ const r=c.getBoundingClientRect(), d=window.devicePixelRatio||1; const h=+c.getAttribute('height');
+    c.width=r.width*d; c.height=h*d; c.style.height=h+'px'; const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); return {g,w:r.width,h}; }
+  function drawDist(){
+    const c=$('dist'), {g,w,h}=setup(c); const pad=22, x=v=>pad+(v-XMIN)/(XMAX-XMIN)*(w-2*pad);
+    const sc = Math.max(st.prev,1-st.prev);
+    const yv=v=>h-pad-v/(pdf(0)*sc)*(h-2*pad)*.95;
+    g.clearRect(0,0,w,h);
+    // shade regions beyond threshold
+    function curve(mu, weight, col, fillRight){
+      g.beginPath(); g.moveTo(x(XMIN), yv(0));
+      for(let v=XMIN; v<=XMAX; v+=.04) g.lineTo(x(v), yv(weight*pdf(v-mu)));
+      g.lineTo(x(XMAX), yv(0)); g.strokeStyle=col; g.lineWidth=2; g.stroke();
+      g.beginPath(); g.moveTo(x(st.th), yv(0));
+      for(let v=st.th; v<=XMAX; v+=.04) g.lineTo(x(v), yv(weight*pdf(v-mu)));
+      g.lineTo(x(XMAX), yv(0)); g.closePath(); g.globalAlpha=.28; g.fillStyle=col; g.fill(); g.globalAlpha=1;
+    }
+    curve(0, 1-st.prev, css('--neg')); curve(st.sep, st.prev, css('--pos'));
+    g.strokeStyle=css('--line'); g.beginPath(); g.moveTo(pad,h-pad); g.lineTo(w-pad,h-pad); g.stroke();
+    g.strokeStyle=css('--text'); g.lineWidth=2; g.setLineDash([5,4]); g.beginPath(); g.moveTo(x(st.th),8); g.lineTo(x(st.th),h-pad); g.stroke(); g.setLineDash([]);
+    g.fillStyle=css('--muted'); g.font='12px system-ui'; g.fillText('flagged positive →', Math.min(x(st.th)+6, w-120), 18); g.fillText('model score', w-pad-70, h-6);
+    c._x = x; c._pad=pad; c._w=w;
+  }
+  function plotCurve(id, pts, cur, base, diag){
+    const c=$(id), {g,w,h}=setup(c); const pad=30, X=v=>pad+v*(w-pad-10), Y=v=>h-pad-v*(h-pad-10);
+    g.clearRect(0,0,w,h); g.strokeStyle=css('--line'); g.lineWidth=1; g.strokeRect(X(0),Y(1),X(1)-X(0),Y(0)-Y(1));
+    g.fillStyle=css('--faint'); g.font='11px system-ui'; g.fillText('0',X(0)-10,Y(0)+12); g.fillText('1',X(1)-4,Y(0)+12); g.fillText('1',X(0)-12,Y(1)+4);
+    if(diag){ g.setLineDash([4,4]); g.strokeStyle=css('--faint'); g.beginPath(); g.moveTo(X(0),Y(0)); g.lineTo(X(1),Y(1)); g.stroke(); g.setLineDash([]); }
+    if(base!=null){ g.setLineDash([4,4]); g.strokeStyle=css('--faint'); g.beginPath(); g.moveTo(X(0),Y(base)); g.lineTo(X(1),Y(base)); g.stroke(); g.setLineDash([]); }
+    g.beginPath(); pts.forEach((p,i)=> i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1]))); g.strokeStyle=css('--accent'); g.lineWidth=2.2; g.stroke();
+    g.beginPath(); g.arc(X(cur[0]),Y(cur[1]),6,0,7); g.fillStyle=css('--pos'); g.fill(); g.strokeStyle=css('--bg'); g.lineWidth=2; g.stroke();
+  }
+  function curves(){
+    const roc=[], pr=[]; let ap=0, prevR=0;
+    for(let t=XMAX+2; t>=XMIN-2; t-=.02){ const s=stats(t); roc.push([s.fpr,s.tpr]); pr.push([s.rec,s.prec]); ap += (s.rec-prevR)*s.prec; prevR=s.rec; }
+    const s=stats(st.th);
+    plotCurve('roc', roc, [s.fpr,s.tpr], null, true);
+    plotCurve('prc', pr, [s.rec,s.prec], st.prev, false);
+    $('auc').textContent = Phi(st.sep/Math.SQRT2).toFixed(3);
+    $('ap').textContent = ap.toFixed(3); $('base').textContent = st.prev.toFixed(3);
+  }
+  const fmt=n=>Math.round(n).toLocaleString('en-US'), pc=v=>v.toFixed(3);
+  function table(){
+    const s=stats(st.th);
+    $('cm').innerHTML = `<div class="h"></div><div class="h">said positive</div><div class="h">said negative</div>
+      <div class="h" style="writing-mode:vertical-rl;transform:rotate(180deg)">really +</div><div class="tp">TP<b>${fmt(s.TP)}</b><span class="small muted">caught</span></div><div class="fn">FN<b>${fmt(s.FN)}</b><span class="small muted">missed</span></div>
+      <div class="h" style="writing-mode:vertical-rl;transform:rotate(180deg)">really −</div><div class="fp">FP<b>${fmt(s.FP)}</b><span class="small muted">false alarm</span></div><div class="tn">TN<b>${fmt(s.TN)}</b><span class="small muted">left alone</span></div>`;
+    $('mets').innerHTML = [['Precision',s.prec],['Recall (TPR)',s.rec],['F1',s.f1],['FPR',s.fpr],['Specificity',s.spec],['Accuracy',s.acc]]
+      .map(([k,v])=>`<div><span>${k}</span><b>${pc(v)}</b></div>`).join('');
+    $('tho').textContent=st.th.toFixed(2); $('sepo').textContent=st.sep.toFixed(2); $('prevo').textContent=(st.prev*100).toFixed(st.prev<.1?1:0)+'%';
+  }
+  function cost(){
+    const cfn=+$('cfn').value, cfp=+$('cfp').value; $('cfno').textContent=cfn; $('cfpo').textContent=cfp;
+    const c=$('costc'), {g,w,h}=setup(c); const pad=22, x=v=>pad+(v-XMIN)/(XMAX-XMIN)*(w-2*pad);
+    const pts=[]; let best=null;
+    for(let t=XMIN; t<=XMAX; t+=.02){ const s=stats(t); const v=cfn*s.FN+cfp*s.FP; pts.push([t,v]); if(!best||v<best[1]) best=[t,v]; }
+    const mx=Math.max(...pts.map(p=>p[1])), y=v=>h-pad-v/mx*(h-2*pad);
+    g.clearRect(0,0,w,h); g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(x(p[0]),y(p[1])):g.moveTo(x(p[0]),y(p[1]))); g.strokeStyle=css('--warn'); g.lineWidth=2; g.stroke();
+    g.setLineDash([5,4]); g.strokeStyle=css('--text'); g.beginPath(); g.moveTo(x(st.th),6); g.lineTo(x(st.th),h-pad); g.stroke(); g.setLineDash([]);
+    g.beginPath(); g.arc(x(best[0]),y(best[1]),5,0,7); g.fillStyle=css('--good'); g.fill();
+    g.fillStyle=css('--muted'); g.font='11px system-ui'; g.fillText('dashed = your threshold · green = cheapest', pad, 14);
+    $('best').textContent=best[0].toFixed(2); c._best=best[0];
+  }
+  function all(){ table(); drawDist(); curves(); cost(); }
+  $('th').oninput=e=>{st.th=+e.target.value; all();};
+  $('sep').oninput=e=>{st.sep=+e.target.value; all();};
+  $('prev').oninput=e=>{st.prev=PREV(+e.target.value); all();};
+  ['cfn','cfp'].forEach(id=>$(id).oninput=cost);
+  $('usebest').onclick=()=>{st.th=$('costc')._best; $('th').value=st.th; all();};
+  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
+    const p=b.dataset.p;
+    if(p==='fraud'){st.prev=.005; st.sep=2.5; st.th=2.3;} if(p==='balanced'){st.prev=.5; st.sep=2; st.th=1;} if(p==='random'){st.sep=0; st.th=0;}
+    $('prev').value=PREVinv(st.prev); $('sep').value=st.sep; $('th').value=st.th; all();
+  });
+  // drag threshold on the distribution canvas
+  const dc=$('dist'); let drag=false;
+  const toTh=e=>{const r=dc.getBoundingClientRect(); const px=e.clientX-r.left; const v=XMIN+(px-dc._pad)/(dc._w-2*dc._pad)*(XMAX-XMIN); st.th=Math.max(-3,Math.min(6,v)); $('th').value=st.th; all();};
+  dc.addEventListener('pointerdown',e=>{drag=true; dc.setPointerCapture(e.pointerId); toTh(e);});
+  dc.addEventListener('pointermove',e=>{ if(drag) toTh(e); });
+  dc.addEventListener('pointerup',()=>drag=false);
+  function f1(){ const P=+$('fp').value, R=+$('fr').value; $('fout').textContent=`P=${P.toFixed(2)}  R=${R.toFixed(2)}  →  F1=${(P+R?2*P*R/(P+R):0).toFixed(3)}  (plain average would say ${((P+R)/2).toFixed(2)})`; }
+  $('fp').oninput=f1; $('fr').oninput=f1;
+  st.prev=PREV(60); $('prev').value=60;
+  const start=()=>{ all(); f1(); };
+  if(document.documentElement.classList.contains('locked')) document.addEventListener('learn:unlocked', start); else start();
+  window.addEventListener('resize', ()=>{ if(!document.documentElement.classList.contains('locked')) all(); });
+})();
+</script>
+</body>
+</html>
