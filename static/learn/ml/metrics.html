@@ -8,263 +8,402 @@
 <link rel="stylesheet" href="../assets/learn.css">
 <script src="../assets/learn.js"></script>
 <style>
-  .lab{display:grid;gap:14px;grid-template-columns:1.35fr 1fr}
-  @media(max-width:900px){.lab{grid-template-columns:1fr}}
-  canvas{width:100%;display:block;background:var(--surface-2);border-radius:10px;touch-action:none}
-  .ctl{display:grid;gap:10px}
-  .ctl label{display:grid;grid-template-columns:150px 1fr 70px;gap:10px;align-items:center;font-size:.9rem;color:var(--muted)}
-  @media(max-width:520px){.ctl label{grid-template-columns:1fr 64px}.ctl label input{grid-column:1/-1;order:3}}
+  main.wrap{max-width:760px}
+  .steps{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 22px}
+  .steps button{border:1px solid var(--line);background:none;color:var(--faint);border-radius:99px;padding:3px 10px;font:inherit;font-size:.8rem;cursor:pointer}
+  .steps button.on{border-color:var(--accent);color:var(--text);background:var(--surface-2)}
+  .steps button.seen:not(.on){color:var(--muted)}
+  .chap{display:none} .chap.on{display:block}
+  body.all .chap{display:block;border-top:1px solid var(--line);padding-top:8px;margin-top:28px}
+  body.all .nav{display:none}
+  .kicker{color:var(--accent);font-size:.82rem;font-weight:600;letter-spacing:.06em;text-transform:uppercase;margin-top:8px}
+  .chap h2{margin:.2em 0 .6em;font-size:1.6rem}
+  .eli5{background:linear-gradient(180deg,#1b2233,#171b25);border:1px solid #2b3550;border-radius:14px;padding:16px 18px;font-size:1.08rem;line-height:1.7}
+  .eli5::before{content:"ELI5";display:block;font-size:.72rem;letter-spacing:.12em;color:var(--accent);font-weight:700;margin-bottom:4px}
+  .try{margin:18px 0}
+  .try .hint{color:var(--muted);font-size:.9rem;margin:0 0 8px}
+  .lock{border:1px solid var(--good);border-radius:12px;padding:12px 16px;margin:18px 0;background:rgba(108,197,138,.06)}
+  .lock::before{content:"Remember";display:block;font-size:.72rem;letter-spacing:.12em;color:var(--good);font-weight:700;margin-bottom:2px}
+  .lock p{margin:.2em 0}
+  .trap2{border:1px solid var(--warn);border-radius:12px;padding:12px 16px;margin:18px 0;background:rgba(232,200,106,.06)}
+  .trap2::before{content:"Interview trap";display:block;font-size:.72rem;letter-spacing:.12em;color:var(--warn);font-weight:700;margin-bottom:2px}
+  details.grown{border:1px solid var(--line);border-radius:12px;padding:10px 16px;margin:14px 0;background:var(--surface)}
+  details.grown summary{cursor:pointer;color:var(--muted);font-weight:600}
+  details.check{border:1px dashed var(--line);border-radius:12px;padding:10px 16px;margin:14px 0}
+  details.check summary{cursor:pointer;font-weight:600}
+  details.check summary::before{content:"Quick check · ";color:var(--accent)}
+  svg.strip{width:100%;height:auto;display:block;background:var(--surface-2);border-radius:12px;touch-action:none;cursor:ew-resize;user-select:none}
+  svg.chart{width:100%;height:auto;display:block;background:var(--surface-2);border-radius:12px}
+  .nums{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+  @media(max-width:560px){.nums{grid-template-columns:repeat(2,1fr)}}
+  .nums div{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:8px 10px}
+  .nums span{display:block;font-size:.78rem;color:var(--muted)} .nums b{font-family:var(--mono);font-size:1.15rem}
+  .big{font-size:1.15rem} .big b{font-family:var(--mono)}
+  .bars{display:grid;gap:8px;margin-top:10px}
+  .bar{display:grid;grid-template-columns:90px 1fr 54px;gap:10px;align-items:center;font-size:.9rem}
+  .bar .t{height:12px;background:var(--surface-2);border-radius:9px;overflow:hidden} .bar .t i{display:block;height:100%;border-radius:9px}
+  .bar b{font-family:var(--mono);text-align:right}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:12px} @media(max-width:560px){.row2{grid-template-columns:1fr}}
+  .ctl label{display:grid;grid-template-columns:170px 1fr 56px;gap:10px;align-items:center;font-size:.9rem;color:var(--muted);margin:6px 0}
+  @media(max-width:560px){.ctl label{grid-template-columns:1fr 56px}.ctl label input{grid-column:1/-1}}
   .ctl output{font-family:var(--mono);color:var(--text);text-align:right}
-  .cm{display:grid;grid-template-columns:auto 1fr 1fr;gap:6px;font-size:.9rem;align-items:stretch}
-  .cm div{padding:10px;border-radius:9px;background:var(--surface-2);text-align:center}
-  .cm .h{background:none;color:var(--muted);font-size:.8rem;padding:4px}
-  .cm b{display:block;font-family:var(--mono);font-size:1.15rem}
-  .cm .tp{outline:2px solid var(--pos)} .cm .fn{outline:1px dashed var(--pos)}
-  .cm .fp{outline:1px dashed var(--neg)} .cm .tn{outline:2px solid var(--neg)}
-  .mets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
-  .mets div{background:var(--surface-2);border-radius:9px;padding:8px 10px}
-  .mets span{display:block;color:var(--muted);font-size:.78rem}
-  .mets b{font-family:var(--mono);font-size:1.05rem}
-  .curves{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
-  @media(max-width:620px){.curves{grid-template-columns:1fr}}
-  .cap{display:flex;justify-content:space-between;color:var(--muted);font-size:.85rem;margin:6px 2px 0}
-  .cap b{color:var(--text);font-family:var(--mono)}
-  .legend{display:flex;gap:14px;font-size:.85rem;color:var(--muted);margin:6px 2px}
-  .sw{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
-  .exp{counter-reset:e}
-  .exp details{border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin:8px 0;background:var(--surface)}
-  .exp summary{cursor:pointer;font-weight:600}
-  .exp summary::before{counter-increment:e;content:"Experiment " counter(e) " · ";color:var(--accent)}
-  .exp details p{color:var(--muted)}
-  .preset{margin-top:6px}
+  .key{display:flex;gap:14px;flex-wrap:wrap;font-size:.85rem;color:var(--muted);margin:8px 2px 0}
+  .dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+  .nav{display:flex;justify-content:space-between;gap:10px;margin:28px 0 8px}
+  .tog{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .tog button{background:none;border:0;color:var(--muted);padding:7px 12px;font:inherit;font-size:.9rem;cursor:pointer}
+  .tog button.on{background:var(--surface-2);color:var(--text)}
+  .boxes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+  .boxes div{border-radius:10px;padding:10px 12px;background:var(--surface);border:1px solid var(--line)}
+  .boxes b{font-family:var(--mono);font-size:1.3rem;display:block}
+  .boxes small{color:var(--muted)}
+  .boxes .tp{border-color:var(--pos)} .boxes .tn{border-color:var(--neg)}
+  .tally{font-family:var(--mono);color:var(--muted);font-size:.9rem;margin-top:8px}
+  .top .sp{flex:1}
 </style>
 </head>
 <body data-topic="metrics">
-<header class="top"><div class="wrap"><a class="brand" href="../">Learn<span>.</span></a><span class="crumbs">/ Evaluation &amp; metrics / Classification metrics</span></div></header>
+<header class="top"><div class="wrap"><a class="brand" href="../">Learn<span>.</span></a><span class="crumbs">/ Metrics</span><span class="sp"></span>
+  <div class="tog" role="group" aria-label="View"><button class="on" data-view="step">One at a time</button><button data-view="all">Whole page</button></div></div></header>
 <main class="wrap">
-<h1>Precision, recall, ROC &amp; PR — by playing with them</h1>
-<p class="lede">A classifier gives every example a <b>score</b>. You choose a <b>threshold</b>. Everything above it is flagged positive. Every metric on this page is just a different way of counting what that one cut did.</p>
-<nav class="toc"><a href="#lab">The lab</a><a href="#four">Four boxes</a><a href="#pr">Precision vs recall</a><a href="#roc">ROC &amp; AUC</a><a href="#prc">PR curve</a><a href="#imb">Imbalance</a><a href="#f1">F1 &amp; averaging</a><a href="#cost">Picking a threshold</a><a href="#cal">Calibration</a><a href="#quiz">Quiz</a><a href="#sheet">Cheat sheet</a></nav>
+<h1 style="margin-top:22px">Precision, recall, ROC &amp; AUC</h1>
+<p class="lede">One story, one idea at a time. Feel it first, then name it.</p>
+<nav class="steps" id="steps"></nav>
 
-<h2 id="lab">The lab</h2>
-<p class="muted">Two bell curves: the scores your model gives to real <span style="color:var(--neg)">negatives</span> and real <span style="color:var(--pos)">positives</span>. Drag the threshold line (or use the slider). Everything below updates.</p>
-<div class="lab">
-  <div class="card">
-    <canvas id="dist" height="250" aria-label="Score distributions with threshold"></canvas>
-    <div class="legend"><span><i class="sw" style="background:var(--neg)"></i>negatives</span><span><i class="sw" style="background:var(--pos)"></i>positives</span><span>scaled by how many of each exist</span></div>
-    <div class="ctl" style="margin-top:8px">
-      <label>Threshold <input type="range" id="th" min="-3" max="6" step="0.01" value="1.5"><output id="tho"></output></label>
-      <label>Model quality (separation) <input type="range" id="sep" min="0" max="4" step="0.05" value="2"><output id="sepo"></output></label>
-      <label>Positives in data <input type="range" id="prev" min="0" max="100" step="1" value="60"><output id="prevo"></output></label>
-    </div>
-    <div class="preset"><button class="btn" data-p="fraud">Fraud-like (0.5% positive)</button> <button class="btn" data-p="balanced">Balanced</button> <button class="btn" data-p="random">Useless model</button></div>
+<!-- 1 -->
+<section class="chap" data-t="The dog">
+  <div class="kicker">1 · The setup</div>
+  <h2>Meet the sniffer dog</h2>
+  <div class="eli5">An airport dog sniffs <b>100 bags</b>. <span style="color:var(--pos)">10 bags hide something</span>, <span style="color:var(--neg)">90 are fine</span>.<br>
+  The dog gets a little excited at every bag — more at some, less at others. You tell it: <b>“Only bark if you’re this excited.”</b></div>
+  <div class="try"><p class="hint">Each dot is a bag, placed by how excited the dog is. <b>Drag the line.</b> Bright dots = the dog barks.</p>
+    <div data-w="strip1"></div>
+    <div class="key"><span><i class="dot" style="background:var(--pos)"></i>has something</span><span><i class="dot" style="background:var(--neg)"></i>fine</span><span>→ more excited</span></div>
+    <p class="big" style="margin-top:12px">The dog barks at <b data-o="barks"></b> bags.</p>
   </div>
-  <div class="card">
-    <div class="cm" id="cm"></div>
-    <div class="mets" id="mets"></div>
-    <p class="small muted" style="margin-top:10px">Out of <span class="mono">10,000</span> examples.</p>
-  </div>
-</div>
-<div class="curves">
-  <div class="card"><canvas id="roc" height="260" aria-label="ROC curve"></canvas><div class="cap"><span>ROC: TPR vs FPR</span><span>AUC <b id="auc"></b></span></div></div>
-  <div class="card"><canvas id="prc" height="260" aria-label="Precision-recall curve"></canvas><div class="cap"><span>PR: precision vs recall</span><span>AP <b id="ap"></b> · baseline <b id="base"></b></span></div></div>
-</div>
-
-<h2 id="four">The four boxes — the only thing you must remember</h2>
-<div class="two">
-  <div class="idea"><b>Name = was I right? + what did I say?</b><br>
-  <b>T</b>rue/<b>F</b>alse = was the prediction correct. <b>P</b>ositive/<b>N</b>egative = what the model <i>said</i>.<br>
-  So a <b>false positive</b> = said positive, was wrong (a false alarm). A <b>false negative</b> = said negative, was wrong (a miss).</div>
-  <div class="idea"><b>Every metric = one box ÷ a row or a column.</b><br>
-  Divide by the <i>truth</i> (what really is positive): recall, FPR.<br>
-  Divide by the <i>prediction</i> (what I flagged): precision.</div>
-</div>
-
-<h2 id="pr">Precision vs recall</h2>
-<div class="two">
-  <div class="card"><h3 style="margin-top:0">Precision = TP / (TP + FP)</h3><p><b>"When I raise the alarm, how often am I right?"</b> Purity of the flagged pile. Hurt by <span style="color:var(--neg)">false alarms</span>.</p><p class="muted small">Think: a spam filter that dumps real mail into spam has bad precision.</p></div>
-  <div class="card"><h3 style="margin-top:0">Recall = TP / (TP + FN)</h3><p><b>"Of everything real, how much did I catch?"</b> Coverage. Hurt by <span style="color:var(--pos)">misses</span>. Also called TPR or sensitivity.</p><p class="muted small">Think: a fraud model that lets fraud through has bad recall.</p></div>
-</div>
-<div class="idea trap"><b>The threshold rule.</b> Raise the threshold → you flag fewer things. The flagged set only shrinks, so <b>recall can never go up</b>. Precision <i>usually</i> rises but is not guaranteed (you can drop a true positive and keep the false ones). Try it in the lab.</div>
-
-<h2 id="roc">ROC curve &amp; AUC</h2>
-<p>Sweep the threshold from very high to very low and plot one point per threshold: <b>x = FPR</b> (false alarms ÷ all real negatives), <b>y = TPR</b> (recall). Top-left is perfect. The diagonal is a coin flip.</p>
-<div class="idea"><b>What AUC really means.</b> Pick one random positive and one random negative. <b>AUC = the probability the model scores the positive higher.</b> 0.5 = coin flip. 1.0 = always. 0.3 = it's ranking <i>backwards</i> — a flipped label or sign bug. It says nothing about any single threshold.</div>
-<div class="formula">AUC = P( score(random positive) &gt; score(random negative) )</div>
-
-<h2 id="prc">Precision–recall curve</h2>
-<p>Same sweep, different axes: <b>x = recall</b>, <b>y = precision</b>. The area under it is often reported as <b>AP</b> (average precision) or PR-AUC.</p>
-<div class="idea"><b>Baseline is not 0.5.</b> A random model's precision equals the fraction of positives in the data. With 2% positives, random PR-AUC ≈ <b>0.02</b>. That's why the PR curve is honest on rare events.</div>
-
-<h2 id="imb">Imbalance: why ROC can look great while the product is useless</h2>
-<p>Press <b>Fraud-like</b> in the lab, then move only the <i>Positives in data</i> slider. Watch the ROC curve: <b>it doesn't move at all</b>, because TPR and FPR are each divided within one class. Now watch precision and the PR curve collapse.</p>
-<div class="idea trap"><b>Why:</b> FPR = 1% sounds tiny. But 1% of 9,950 legitimate transactions is ~100 false alarms, against maybe 40 real frauds caught. Precision ≈ 0.29: most alerts are wrong. ROC hides this; PR shows it. And accuracy? Predicting "never fraud" scores 99.5%.</div>
-
-<h2 id="f1">F1, F-beta, macro vs micro</h2>
-<div class="two">
-  <div class="card"><h3 style="margin-top:0">F1 = harmonic mean</h3><div class="formula">F1 = 2·P·R / (P + R)</div><p>The harmonic mean is dragged down by the smaller number. P = 0.9, R = 0.1 → F1 = <b>0.18</b>, not 0.5. You can't hide one bad number behind a good one.</p>
-  <p class="small muted">F-beta: β &gt; 1 weights recall more (F2 for fraud), β &lt; 1 weights precision more.</p>
-  <label class="small muted">Try: P <input type="range" id="fp" min="0" max="1" step="0.01" value="0.9"> R <input type="range" id="fr" min="0" max="1" step="0.01" value="0.1"></label>
-  <p class="mono" id="fout"></p></div>
-  <div class="card"><h3 style="margin-top:0">Multi-class averaging</h3>
-  <p><b>Macro</b>: compute F1 per class, then average — every class counts equally, so small classes matter.</p>
-  <p><b>Micro</b>: pool all TP/FP/FN, then compute — big classes dominate (equals accuracy for single-label).</p>
-  <div class="idea trap" style="margin:8px 0 0"><b>Macro 0.55, micro 0.92</b> → great on the big classes, bad on the small ones. Look at per-class recall.</div></div>
-</div>
-
-<h2 id="cost">Picking a threshold: let the costs decide</h2>
-<p>0.5 is not special. Choose the threshold that minimises <b>expected cost</b> — on the <i>validation</i> set, never the test set.</p>
-<div class="card">
-  <div class="ctl">
-    <label>Cost of a miss (FN) <input type="range" id="cfn" min="1" max="200" step="1" value="50"><output id="cfno"></output></label>
-    <label>Cost of a false alarm (FP) <input type="range" id="cfp" min="1" max="200" step="1" value="5"><output id="cfpo"></output></label>
-  </div>
-  <canvas id="costc" height="170" style="margin-top:10px" aria-label="Expected cost vs threshold"></canvas>
-  <div class="cap"><span>Total cost vs threshold (uses the lab's model)</span><span>best threshold <b id="best"></b> <button class="btn" id="usebest" style="margin-left:8px;padding:3px 9px">Use it</button></span></div>
-</div>
-<p class="muted small">Expensive misses (fraud, a missed tax deduction) push the threshold down: favour recall. Expensive false alarms (auto-categorising without asking, a wrong "you qualify" push) push it up: favour precision.</p>
-
-<h2 id="cal">Calibration, in one paragraph</h2>
-<p>Ranking well (high AUC) is different from the score <i>meaning</i> a probability. If transactions scored 0.9 turn out to be fraud only 40% of the time, the model is <b>miscalibrated</b>. Check with a reliability diagram or Brier score; fix with Platt scaling or isotonic regression on held-out data. Matters whenever a score drives a decision or is shown to a user.</p>
-
-<h2 id="quiz">Quiz — think first, then reveal</h2>
-<p class="muted small">Answer in your head, reveal, and be honest. Misses show up on the home page under “Revisit”.</p>
-<section class="quiz" data-topic="metrics">
-  <div class="q" data-id="acc"><div class="p">A fraud model has 99.5% accuracy. Is it good?</div><div class="a">Probably not. If 0.5% are fraud, “never fraud” also scores 99.5%. Ask for precision, recall and PR-AUC on the fraud class, and the cost of each error.</div></div>
-  <div class="q" data-id="thr"><div class="p">You raise the threshold from 0.5 to 0.7. What happens to precision and recall? Can recall go up?</div><div class="a">Recall falls or stays the same — never rises, because the flagged set only shrinks. Precision usually rises but isn't guaranteed.</div></div>
-  <div class="q" data-id="auc-useless"><div class="p">ROC-AUC is 0.95, but the business says the model is useless. How?</div><div class="a">Heavy imbalance: a small FPR still means many false alarms in absolute numbers, so precision at a useful recall is poor. Or a bad operating threshold, miscalibration, or the offline metric doesn't match the business goal. Show PR-AUC and precision at the chosen threshold.</div></div>
-  <div class="q" data-id="auc03"><div class="p">Your AUC is 0.3. What happened, and what's the quick fix?</div><div class="a">It ranks backwards: flipped labels, a sign bug, or the wrong column. Flipping scores gives 0.7 — but find the bug rather than ship the flip.</div></div>
-  <div class="q" data-id="f1"><div class="p">Precision 0.9, recall 0.1. Compute F1. What does it tell you?</div><div class="a">F1 = 2·0.9·0.1 / 1.0 = 0.18. What it flags is right, but it misses 90%. Too conservative: lower the threshold if precision can afford it.</div></div>
-  <div class="q" data-id="which"><div class="p">When do you prefer recall over precision? One Intuit-style example of each.</div><div class="a">Recall when a miss is expensive: fraud, a missed deduction. Precision when a false alarm is expensive or annoying: silently auto-categorising a transaction, a wrong “you qualify” notification.</div></div>
-  <div class="q" data-id="sameauc"><div class="p">Two models have the same ROC-AUC. Can one be much better for the business?</div><div class="a">Yes. AUC averages over all thresholds; the business uses one region (say the top 1% of scores). Curves can cross. Compare at the operating point, or use partial AUC.</div></div>
-  <div class="q" data-id="prbase"><div class="p">PR-AUC of a random classifier on data with 2% positives?</div><div class="a">About 0.02 — the positive rate.</div></div>
-  <div class="q" data-id="macro"><div class="p">Macro-F1 is 0.55 but micro-F1 is 0.92. What does that say?</div><div class="a">Good on large classes, bad on small ones. Check per-class recall; consider class weights, resampling or more data for the small classes.</div></div>
-  <div class="q" data-id="calib"><div class="p">Scores of 0.9 are fraud only 40% of the time. What catches this, and how do you fix it?</div><div class="a">Calibration — reliability diagram or Brier score. Fix with Platt scaling or isotonic regression on held-out data; re-check after every retrain.</div></div>
-  <div class="q" data-id="testthr"><div class="p">Why can't you choose the threshold on the test set?</div><div class="a">That leaks test information into a decision, so the reported performance is optimistic. Tune on validation (or CV); touch test once.</div></div>
-  <div class="q" data-id="roc-imb"><div class="p">You cut the share of positives in half (same model). What happens to the ROC curve, and to the PR curve?</div><div class="a">ROC doesn't change: TPR and FPR are each computed within one class. PR drops: the same FPR now produces more false alarms relative to true positives, so precision falls.</div></div>
+  <div class="lock"><p>The dog’s excitement = the model’s <b>score</b>. The line = the <b>threshold</b>. Every metric just counts what happened when you drew the line.</p></div>
 </section>
 
-<h2 id="sheet">Cheat sheet</h2>
-<table>
-<tr><th>Metric</th><th>Formula</th><th>Plain words</th></tr>
-<tr><td>Precision</td><td class="mono">TP / (TP+FP)</td><td>flagged → how many right</td></tr>
-<tr><td>Recall, TPR</td><td class="mono">TP / (TP+FN)</td><td>real positives → how many caught</td></tr>
-<tr><td>FPR</td><td class="mono">FP / (FP+TN)</td><td>real negatives → how many falsely flagged</td></tr>
-<tr><td>Specificity</td><td class="mono">TN / (TN+FP) = 1 − FPR</td><td>real negatives → how many left alone</td></tr>
-<tr><td>Accuracy</td><td class="mono">(TP+TN) / all</td><td>misleading under imbalance</td></tr>
-<tr><td>F1</td><td class="mono">2PR / (P+R)</td><td>harmonic mean; punishes the weak one</td></tr>
-<tr><td>ROC-AUC</td><td class="mono">P(s₊ &gt; s₋)</td><td>ranking quality; ignores prevalence; random = 0.5</td></tr>
-<tr><td>PR-AUC / AP</td><td class="mono">area under P vs R</td><td>honest on rare positives; random = prevalence</td></tr>
-</table>
+<!-- 2 -->
+<section class="chap" data-t="4 outcomes">
+  <div class="kicker">2 · What can happen</div>
+  <h2>Only four things can happen</h2>
+  <div class="eli5">For each bag the dog either barks or stays quiet, and it’s either right or wrong. That’s it — four boxes.</div>
+  <div class="try"><p class="hint">Drag the line and watch the four boxes change.</p>
+    <div data-w="strip2"></div>
+    <div class="boxes">
+      <div class="tp"><small>Barked at a bad bag</small><b data-o="TP"></b>Caught · <span class="muted">TP</span></div>
+      <div><small>Quiet at a bad bag</small><b data-o="FN"></b>Missed · <span class="muted">FN</span></div>
+      <div><small>Barked at a fine bag</small><b data-o="FP"></b>False alarm · <span class="muted">FP</span></div>
+      <div class="tn"><small>Quiet at a fine bag</small><b data-o="TN"></b>Left alone · <span class="muted">TN</span></div>
+    </div>
+  </div>
+  <div class="lock"><p><b>Second word = what the dog said</b> (positive = barked). <b>First word = was it right.</b></p><p>False positive = barked, wrongly. False negative = stayed quiet, wrongly.</p></div>
+  <details class="check"><summary>A test says “not sick” but you are sick. Which box?</summary><p>False negative: it said negative, and it was wrong — a miss.</p></details>
+</section>
+
+<!-- 3 -->
+<section class="chap" data-t="Precision & recall">
+  <div class="kicker">3 · Two questions</div>
+  <h2>Precision and recall are two different questions</h2>
+  <div class="eli5"><b>Precision:</b> when the dog barks, how often is there really something?<br>
+  <b>Recall:</b> of all the bad bags, how many did the dog find?</div>
+  <div class="try"><p class="hint">Drag the line. Read the two sentences.</p>
+    <div data-w="strip3"></div>
+    <p class="big" style="margin-top:12px">The dog barked <b data-o="barks"></b> times and <b data-o="TP"></b> were real → <span style="color:var(--accent)">precision</span> = <b data-o="prec"></b></p>
+    <p class="big">There were <b data-o="P"></b> bad bags and it found <b data-o="TP"></b> → <span style="color:var(--pos)">recall</span> = <b data-o="rec"></b></p>
+  </div>
+  <div class="lock"><p><b>Precision looks at the barks.</b> (Hurt by false alarms.)</p><p><b>Recall looks at the bad bags.</b> (Hurt by misses.)</p></div>
+  <details class="grown"><summary>The grown-up version</summary>
+    <p class="formula">precision = TP / (TP + FP)&nbsp;&nbsp;·&nbsp;&nbsp;recall = TP / (TP + FN)</p>
+    <p class="muted">Recall is also called <b>TPR</b> (true positive rate) or <b>sensitivity</b>.</p></details>
+</section>
+
+<!-- 4 -->
+<section class="chap" data-t="Tug-of-war">
+  <div class="kicker">4 · The trade-off</div>
+  <h2>A tug-of-war you can’t win for free</h2>
+  <div class="eli5">A <b>strict</b> dog (line far right) barks rarely: few false alarms, but it misses things.<br>
+  A <b>relaxed</b> dog (line far left) finds everything — and barks at everyone.<br>
+  Only a <b>better-trained dog</b> lets you have both.</div>
+  <div class="try"><p class="hint">Drag the line, then train a better dog.</p>
+    <div data-w="strip4"></div>
+    <div class="bars">
+      <div class="bar"><span>Precision</span><span class="t"><i data-bar="prec" style="background:var(--accent)"></i></span><b data-o="prec"></b></div>
+      <div class="bar"><span>Recall</span><span class="t"><i data-bar="rec" style="background:var(--pos)"></i></span><b data-o="rec"></b></div>
+    </div>
+    <div class="ctl" style="margin-top:10px"><label>How well-trained the dog is <input type="range" data-sep min="0" max="4" step="0.1" value="2"><output data-o="sep"></output></label></div>
+  </div>
+  <div class="lock"><p>Moving the line trades precision for recall. A better model pulls the two colours apart, so both can be high.</p></div>
+  <div class="trap2"><p>Make the dog stricter → <b>recall can never go up</b> (it only barks at fewer bags). Precision <i>usually</i> goes up, but it isn’t guaranteed.</p></div>
+</section>
+
+<!-- 5 -->
+<section class="chap" data-t="AUC">
+  <div class="kicker">5 · Judging the dog, not the line</div>
+  <h2>AUC: does the dog rank bad bags higher?</h2>
+  <div class="eli5">Grab <span style="color:var(--pos)">one bad bag</span> and <span style="color:var(--neg)">one fine bag</span> at random. Was the dog more excited about the bad one?<br>
+  Do it many times. <b>The share of “yes” is the AUC.</b><br>0.5 = guessing. 1.0 = always right. Below 0.5 = it’s backwards (a bug!).</div>
+  <div class="try"><p class="hint">Play the game. Your running score should drift toward the true AUC.</p>
+    <div data-w="strip5"></div>
+    <p style="margin-top:10px"><button class="btn primary" data-pair>Pick a random pair</button> <button class="btn" data-pair100>×100</button> <button class="btn" data-pairreset>Reset</button></p>
+    <p class="big" data-o="pairmsg"></p>
+    <p class="tally">your score: <b data-o="pairscore"></b> &nbsp;·&nbsp; true AUC: <b data-o="auc"></b></p>
+  </div>
+  <div class="lock"><p>AUC = the chance a random positive scores above a random negative. <b>No threshold involved</b> — it grades the ranking, not a decision.</p></div>
+  <details class="grown"><summary>Where the “curve” comes from (ROC)</summary>
+    <p>Slide the line from far right to far left. At every position, plot <b>x = false-alarm rate</b> (FP ÷ all fine bags, called FPR) and <b>y = recall</b>. That path is the ROC curve; AUC is the area under it. Top-left is perfect; the diagonal is a coin flip.</p>
+    <div data-w="roc5"></div>
+  </details>
+  <details class="check"><summary>Your AUC is 0.3. What happened?</summary><p>The model ranks backwards — flipped labels, a sign bug or the wrong column. Flipping gives 0.7, but find the bug.</p></details>
+</section>
+
+<!-- 6 -->
+<section class="chap" data-t="Rare events">
+  <div class="kicker">6 · The fraud trap</div>
+  <h2>When bad bags are rare, ROC lies</h2>
+  <div class="eli5">Now only <b>1 bag in 100</b> is bad. The dog wrongly barks at just a few percent of fine bags — sounds great.<br>
+  But a few percent of <b>990</b> fine bags is a crowd. <b>Most barks are now false alarms.</b></div>
+  <div class="try"><p class="hint">Switch between common and rare. Watch what changes — and what doesn’t.</p>
+    <div class="tog" style="margin-bottom:10px"><button class="on" data-rare="0">Bad bags common (1 in 10)</button><button data-rare="1">Bad bags rare (1 in 100)</button></div>
+    <div data-w="strip6"></div>
+    <div class="nums">
+      <div><span>AUC</span><b data-o="auc"></b></div>
+      <div><span>False-alarm rate</span><b data-o="fpr"></b></div>
+      <div><span>Precision</span><b data-o="prec"></b></div>
+      <div><span>Accuracy</span><b data-o="acc"></b></div>
+    </div>
+  </div>
+  <div class="lock"><p>ROC and AUC judge each group separately, so they <b>ignore how rare</b> positives are. Precision doesn’t. With rare positives, look at <b>precision and the PR curve</b> — and never trust accuracy (“never bark” scores 99%).</p></div>
+  <details class="grown"><summary>The PR curve and its baseline</summary>
+    <p>Same sweep of the line, but plot <b>x = recall, y = precision</b>. The area is PR-AUC (or average precision, AP). A guessing dog’s precision equals the share of bad bags — so the random baseline is <b>0.01</b> here, not 0.5.</p>
+    <div data-w="pr6"></div>
+  </details>
+</section>
+
+<!-- 7 -->
+<section class="chap" data-t="F1">
+  <div class="kicker">7 · One number</div>
+  <h2>F1: you can’t hide a weak side</h2>
+  <div class="eli5">A chain is only as strong as its weakest link. F1 combines precision and recall the same way: if either one is bad, F1 is bad.</div>
+  <div class="try">
+    <div class="ctl"><label>Precision <input type="range" data-f="p" min="0" max="1" step="0.01" value="0.9"><output data-o="fp"></output></label>
+    <label>Recall <input type="range" data-f="r" min="0" max="1" step="0.01" value="0.1"><output data-o="fr"></output></label></div>
+    <div class="bars">
+      <div class="bar"><span>Plain average</span><span class="t"><i data-bar="avg" style="background:var(--faint)"></i></span><b data-o="avg"></b></div>
+      <div class="bar"><span>F1</span><span class="t"><i data-bar="f1" style="background:var(--good)"></i></span><b data-o="f1"></b></div>
+    </div>
+  </div>
+  <div class="lock"><p>F1 = 2·P·R / (P + R), the <b>harmonic mean</b>. Precision 0.9 + recall 0.1 → F1 0.18, not 0.5.</p></div>
+  <details class="grown"><summary>F-beta, macro and micro</summary>
+    <p><b>F-beta</b>: β &gt; 1 cares more about recall (F2 for fraud); β &lt; 1 cares more about precision.</p>
+    <p><b>Macro</b> = F1 per class, then average: small classes count equally. <b>Micro</b> = pool all counts first: big classes dominate. Macro 0.55 with micro 0.92 → great on big classes, poor on small ones.</p></details>
+</section>
+
+<!-- 8 -->
+<section class="chap" data-t="Pick the line">
+  <div class="kicker">8 · Making the decision</div>
+  <h2>Where to draw the line? Let the costs decide</h2>
+  <div class="eli5">Missing a bomb is far worse than opening one extra suitcase. Put a <b>price on each mistake</b>, then draw the line where the total bill is smallest.</div>
+  <div class="try">
+    <div class="ctl"><label>Price of a miss <input type="range" data-c="fn" min="1" max="100" value="30"><output data-o="cfn"></output></label>
+    <label>Price of a false alarm <input type="range" data-c="fp" min="1" max="100" value="3"><output data-o="cfp"></output></label></div>
+    <div data-w="strip8"></div>
+    <p class="big" style="margin-top:10px">Your bill: <b data-o="bill"></b> &nbsp;·&nbsp; cheapest possible: <b data-o="best"></b> <button class="btn" data-usebest style="margin-left:6px">Move line there</button></p>
+  </div>
+  <div class="lock"><p>0.5 isn’t special. Expensive misses → move the line left (favour recall). Expensive false alarms → move it right (favour precision).</p></div>
+  <div class="trap2"><p>Choose the threshold on the <b>validation</b> set, never the test set — otherwise your reported results are too optimistic.</p></div>
+</section>
+
+<!-- 9 -->
+<section class="chap" data-t="Calibration">
+  <div class="kicker">9 · Can you trust the number?</div>
+  <h2>Calibration: does “90%” mean 90%?</h2>
+  <div class="eli5">A weather app says <b>“90% chance of rain”</b>. On all those days, did it rain about 9 times out of 10? If it only rained 4 times, the app is <b>overconfident</b>. A model can rank perfectly (great AUC) and still be overconfident like this.</div>
+  <div class="try"><div data-w="calib"></div></div>
+  <div class="lock"><p>Check with a <b>reliability diagram</b> (predicted vs actual) or the Brier score. Fix with <b>Platt scaling</b> or <b>isotonic regression</b> on held-out data. It matters when the score itself drives a decision or is shown to users.</p></div>
+</section>
+
+<!-- 10 -->
+<section class="chap" data-t="Quiz">
+  <div class="kicker">10 · Lock it in</div>
+  <h2>Interview questions</h2>
+  <p class="muted">Answer in your head, then reveal. Be honest — misses appear on the home page under “Revisit”.</p>
+  <section class="quiz" data-topic="metrics">
+    <div class="q" data-id="acc"><div class="p">A fraud model has 99.5% accuracy. Is it good?</div><div class="a">Probably not. If 0.5% are fraud, “never fraud” also scores 99.5%. Ask for precision, recall and PR-AUC on the fraud class, and the cost of each error.</div></div>
+    <div class="q" data-id="thr"><div class="p">You raise the threshold from 0.5 to 0.7. What happens to precision and recall? Can recall go up?</div><div class="a">Recall falls or stays the same — never rises, because fewer things are flagged. Precision usually rises but isn’t guaranteed.</div></div>
+    <div class="q" data-id="auc-useless"><div class="p">ROC-AUC is 0.95, but the business says the model is useless. How?</div><div class="a">Rare positives: a small false-alarm rate is still many false alarms, so precision at a useful recall is poor. Or a bad threshold, miscalibration, or a metric that doesn’t match the business goal. Show PR-AUC and precision at the chosen threshold.</div></div>
+    <div class="q" data-id="auc03"><div class="p">Your AUC is 0.3. What happened, and what’s the quick fix?</div><div class="a">It ranks backwards: flipped labels, a sign bug or the wrong column. Flipping scores gives 0.7 — but find the bug rather than ship the flip.</div></div>
+    <div class="q" data-id="f1"><div class="p">Precision 0.9, recall 0.1. Compute F1. What does it tell you?</div><div class="a">F1 = 2·0.9·0.1 / 1.0 = 0.18. What it flags is right, but it misses 90%. Too strict: lower the threshold if precision can afford it.</div></div>
+    <div class="q" data-id="which"><div class="p">When do you prefer recall over precision? One Intuit-style example of each.</div><div class="a">Recall when a miss is expensive: fraud, a missed tax deduction. Precision when a false alarm is expensive or annoying: silently auto-categorising a transaction, a wrong “you qualify” notification.</div></div>
+    <div class="q" data-id="sameauc"><div class="p">Two models have the same ROC-AUC. Can one be much better for the business?</div><div class="a">Yes. AUC averages over every threshold; the business uses one region (say the top 1% of scores). The curves can cross. Compare at the operating point, or use partial AUC.</div></div>
+    <div class="q" data-id="prbase"><div class="p">PR-AUC of a random classifier on data with 2% positives?</div><div class="a">About 0.02 — the share of positives.</div></div>
+    <div class="q" data-id="macro"><div class="p">Macro-F1 is 0.55 but micro-F1 is 0.92. What does that say?</div><div class="a">Good on big classes, bad on small ones. Check per-class recall; consider class weights, resampling or more data for the small classes.</div></div>
+    <div class="q" data-id="calib"><div class="p">Scores of 0.9 are fraud only 40% of the time. What catches this, and how do you fix it?</div><div class="a">Calibration: a reliability diagram or Brier score. Fix with Platt scaling or isotonic regression on held-out data; re-check after every retrain.</div></div>
+    <div class="q" data-id="testthr"><div class="p">Why can’t you choose the threshold on the test set?</div><div class="a">It leaks test information into a decision, so reported performance is optimistic. Tune on validation (or cross-validation); touch test once.</div></div>
+    <div class="q" data-id="roc-imb"><div class="p">Positives become 10× rarer (same model). What happens to the ROC curve, and to the PR curve?</div><div class="a">ROC doesn’t change: recall and false-alarm rate are each computed within one class. PR drops: the same false-alarm rate now means far more false alarms per true catch.</div></div>
+  </section>
+</section>
+
+<!-- 11 -->
+<section class="chap" data-t="Cheat sheet">
+  <div class="kicker">11 · One-page summary</div>
+  <h2>Cheat sheet</h2>
+  <table>
+    <tr><th>Name</th><th>Dog question</th><th>Formula</th></tr>
+    <tr><td>Precision</td><td>When it barks, is it right?</td><td class="mono">TP/(TP+FP)</td></tr>
+    <tr><td>Recall · TPR</td><td>Did it find the bad bags?</td><td class="mono">TP/(TP+FN)</td></tr>
+    <tr><td>FPR</td><td>How often does it bark at fine bags?</td><td class="mono">FP/(FP+TN)</td></tr>
+    <tr><td>Specificity</td><td>How often does it leave fine bags alone?</td><td class="mono">1 − FPR</td></tr>
+    <tr><td>F1</td><td>Both, weakest side wins</td><td class="mono">2PR/(P+R)</td></tr>
+    <tr><td>ROC-AUC</td><td>Bad bag ranked above fine bag?</td><td class="mono">P(s₊ &gt; s₋)</td></tr>
+    <tr><td>PR-AUC</td><td>Honest when bad bags are rare</td><td class="mono">random = share of +</td></tr>
+  </table>
+</section>
+
+<div class="nav"><button class="btn" id="prev">← Back</button><button class="btn primary" id="next">Next →</button></div>
 </main>
-<footer class="wrap"><a href="../">← All topics</a></footer>
+<footer class="wrap" style="max-width:760px"><a href="../">← All topics</a></footer>
 
 <script>
 (function(){
-  const $ = id=>document.getElementById(id);
   const css = n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-  const N = 10000;
-  // standard normal CDF
-  function erf(x){const s=Math.sign(x);x=Math.abs(x);const t=1/(1+.3275911*x);const y=1-(((((1.061405429*t-1.453152027)*t)+1.421413741)*t-.284496736)*t+.254829592)*t*Math.exp(-x*x);return s*y;}
-  const Phi = z=>.5*(1+erf(z/Math.SQRT2));
-  const pdf = z=>Math.exp(-z*z/2)/Math.sqrt(2*Math.PI);
-  const st = {th:1.5, sep:2, prev:.06};
-  const PREV = v=>{ // slider 0..100 → log scale 0.5%..50%
-    return Math.exp(Math.log(.005) + (Math.log(.5)-Math.log(.005))*v/100); };
-  const PREVinv = p=>Math.round(100*(Math.log(p)-Math.log(.005))/(Math.log(.5)-Math.log(.005)));
-  function stats(th, sep=st.sep, prev=st.prev){
-    const tpr = 1-Phi(th-sep), fpr = 1-Phi(th);
-    const P = N*prev, Ng = N-P;
-    const TP=tpr*P, FN=P-TP, FP=fpr*Ng, TN=Ng-FP;
-    const prec = TP+FP>0 ? TP/(TP+FP) : 1;
-    return {tpr,fpr,TP,FN,FP,TN,prec,rec:tpr,acc:(TP+TN)/N,f1: (prec+tpr)>0?2*prec*tpr/(prec+tpr):0, spec:1-fpr};
+  const NS='http://www.w3.org/2000/svg';
+  const mk=(tag,attrs,parent)=>{const e=document.createElementNS(NS,tag); for(const k in attrs) e.setAttribute(k,attrs[k]); if(parent) parent.appendChild(e); return e;};
+  // --- data -------------------------------------------------------------
+  function rng(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+  function bags(nPos,nNeg,sep,seed){
+    const r=rng(seed), z=()=>Math.sqrt(-2*Math.log(r()+1e-12))*Math.cos(2*Math.PI*r()), out=[];
+    for(let i=0;i<nNeg;i++) out.push({s:z(),y:0,j:r()});
+    for(let i=0;i<nPos;i++) out.push({s:z()+sep,y:1,j:r()});
+    return out;
   }
-  const XMIN=-4, XMAX=8;
-  function setup(c){ const r=c.getBoundingClientRect(), d=window.devicePixelRatio||1; const h=+c.getAttribute('height');
-    c.width=r.width*d; c.height=h*d; c.style.height=h+'px'; const g=c.getContext('2d'); g.setTransform(d,0,0,d,0,0); return {g,w:r.width,h}; }
-  function drawDist(){
-    const c=$('dist'), {g,w,h}=setup(c); const pad=22, x=v=>pad+(v-XMIN)/(XMAX-XMIN)*(w-2*pad);
-    const sc = Math.max(st.prev,1-st.prev);
-    const yv=v=>h-pad-v/(pdf(0)*sc)*(h-2*pad)*.95;
-    g.clearRect(0,0,w,h);
-    // shade regions beyond threshold
-    function curve(mu, weight, col, fillRight){
-      g.beginPath(); g.moveTo(x(XMIN), yv(0));
-      for(let v=XMIN; v<=XMAX; v+=.04) g.lineTo(x(v), yv(weight*pdf(v-mu)));
-      g.lineTo(x(XMAX), yv(0)); g.strokeStyle=col; g.lineWidth=2; g.stroke();
-      g.beginPath(); g.moveTo(x(st.th), yv(0));
-      for(let v=st.th; v<=XMAX; v+=.04) g.lineTo(x(v), yv(weight*pdf(v-mu)));
-      g.lineTo(x(XMAX), yv(0)); g.closePath(); g.globalAlpha=.28; g.fillStyle=col; g.fill(); g.globalAlpha=1;
+  function count(D,th){let TP=0,FP=0,FN=0,TN=0;for(const d of D){const b=d.s>=th; if(d.y){b?TP++:FN++;}else{b?FP++:TN++;}}
+    const P=TP+FN,N=FP+TN; return {TP,FP,FN,TN,P,N,barks:TP+FP,prec:TP+FP?TP/(TP+FP):1,rec:P?TP/P:0,fpr:N?FP/N:0,acc:(TP+TN)/(P+N)};}
+  function auc(D){const pos=D.filter(d=>d.y).map(d=>d.s), neg=D.filter(d=>!d.y).map(d=>d.s); let w=0; for(const p of pos) for(const n of neg) w+= p>n?1:p===n?.5:0; return w/(pos.length*neg.length);}
+  function sweep(D){const s=[...D].sort((a,b)=>b.s-a.s); const P=s.filter(d=>d.y).length, N=s.length-P; let tp=0,fp=0; const roc=[[0,0]], pr=[]; let ap=0;
+    for(const d of s){ if(d.y){tp++; ap+=tp/(tp+fp)/P;} else fp++; roc.push([fp/N,tp/P]); pr.push([tp/P,tp/(tp+fp)]); } return {roc,pr,ap};}
+  // --- strip widget -----------------------------------------------------
+  const W=720,H=150,PAD=16;
+  function Strip(el, opt){
+    const self={th:opt.th??1.2, data:opt.data, listeners:[]};
+    const svg=mk('svg',{viewBox:`0 0 ${W} ${H}`,class:'strip',role:'img','aria-label':'Bags by dog excitement; drag the line'}); el.appendChild(svg);
+    const gR=mk('rect',{y:0,height:H,fill:css('--accent'),opacity:.07},svg), gD=mk('g',{},svg), gX=mk('g',{},svg);
+    const line=mk('line',{y1:6,y2:H-6,stroke:css('--text'),'stroke-width':2,'stroke-dasharray':'5 4'},svg);
+    const knob=mk('circle',{cy:H/2,r:9,fill:css('--text')},svg);
+    const lbl=mk('text',{y:16,fill:css('--muted'),'font-size':12},svg); lbl.textContent='barks →';
+    let lo,hi; const sx=v=>PAD+(v-lo)/(hi-lo)*(W-2*PAD), inv=x=>lo+(x-PAD)/(W-2*PAD)*(hi-lo);
+    self.setData=d=>{self.data=d; draw(true);};
+    function draw(full){
+      if(full){ const ss=self.data.map(d=>d.s); lo=Math.min(-3,...ss)-.2; hi=Math.max(3,...ss)+.2; gD.innerHTML='';
+        const many=self.data.length>300, r=many?3.2:6;
+        const sorted=[...self.data].sort((a,b)=>a.y-b.y);
+        for(const d of sorted){ d.el=mk('circle',{cx:sx(d.s),cy:26+d.j*(H-46),r:d.y&&many?4.5:r,fill:d.y?css('--pos'):css('--neg')},gD); }
+      }
+      const x=sx(self.th); line.setAttribute('x1',x); line.setAttribute('x2',x); knob.setAttribute('cx',x);
+      gR.setAttribute('x',x); gR.setAttribute('width',Math.max(0,W-x)); lbl.setAttribute('x',Math.min(x+8,W-60));
+      for(const d of self.data) d.el.setAttribute('opacity', d.s>=self.th?1:.22);
+      gX.innerHTML=''; if(opt.marks) opt.marks(gX,sx);
+      self.listeners.forEach(f=>f(count(self.data,self.th)));
     }
-    curve(0, 1-st.prev, css('--neg')); curve(st.sep, st.prev, css('--pos'));
-    g.strokeStyle=css('--line'); g.beginPath(); g.moveTo(pad,h-pad); g.lineTo(w-pad,h-pad); g.stroke();
-    g.strokeStyle=css('--text'); g.lineWidth=2; g.setLineDash([5,4]); g.beginPath(); g.moveTo(x(st.th),8); g.lineTo(x(st.th),h-pad); g.stroke(); g.setLineDash([]);
-    g.fillStyle=css('--muted'); g.font='12px system-ui'; g.fillText('flagged positive →', Math.min(x(st.th)+6, w-120), 18); g.fillText('model score', w-pad-70, h-6);
-    c._x = x; c._pad=pad; c._w=w;
+    self.set=t=>{self.th=Math.max(lo,Math.min(hi,t)); draw(false);};
+    self.redraw=()=>draw(false);
+    self.on=f=>{self.listeners.push(f); f(count(self.data,self.th));};
+    let drag=false; const toTh=e=>{const p=svg.createSVGPoint(); p.x=e.clientX; p.y=e.clientY; const q=p.matrixTransform(svg.getScreenCTM().inverse()); self.set(inv(q.x));};
+    svg.addEventListener('pointerdown',e=>{drag=true; svg.setPointerCapture(e.pointerId); toTh(e);});
+    svg.addEventListener('pointermove',e=>{if(drag) toTh(e);}); svg.addEventListener('pointerup',()=>drag=false);
+    svg.addEventListener('keydown',e=>{ if(e.key==='ArrowRight') self.set(self.th+.1); if(e.key==='ArrowLeft') self.set(self.th-.1); }); svg.setAttribute('tabindex',0);
+    draw(true); return self;
   }
-  function plotCurve(id, pts, cur, base, diag){
-    const c=$(id), {g,w,h}=setup(c); const pad=30, X=v=>pad+v*(w-pad-10), Y=v=>h-pad-v*(h-pad-10);
-    g.clearRect(0,0,w,h); g.strokeStyle=css('--line'); g.lineWidth=1; g.strokeRect(X(0),Y(1),X(1)-X(0),Y(0)-Y(1));
-    g.fillStyle=css('--faint'); g.font='11px system-ui'; g.fillText('0',X(0)-10,Y(0)+12); g.fillText('1',X(1)-4,Y(0)+12); g.fillText('1',X(0)-12,Y(1)+4);
-    if(diag){ g.setLineDash([4,4]); g.strokeStyle=css('--faint'); g.beginPath(); g.moveTo(X(0),Y(0)); g.lineTo(X(1),Y(1)); g.stroke(); g.setLineDash([]); }
-    if(base!=null){ g.setLineDash([4,4]); g.strokeStyle=css('--faint'); g.beginPath(); g.moveTo(X(0),Y(base)); g.lineTo(X(1),Y(base)); g.stroke(); g.setLineDash([]); }
-    g.beginPath(); pts.forEach((p,i)=> i?g.lineTo(X(p[0]),Y(p[1])):g.moveTo(X(p[0]),Y(p[1]))); g.strokeStyle=css('--accent'); g.lineWidth=2.2; g.stroke();
-    g.beginPath(); g.arc(X(cur[0]),Y(cur[1]),6,0,7); g.fillStyle=css('--pos'); g.fill(); g.strokeStyle=css('--bg'); g.lineWidth=2; g.stroke();
+  function Curve(el, xl, yl){
+    const w=360,h=260,p=34; const svg=mk('svg',{viewBox:`0 0 ${w} ${h}`,class:'chart',style:'max-width:420px'}); el.appendChild(svg);
+    const X=v=>p+v*(w-p-12), Y=v=>h-p-v*(h-p-12);
+    mk('rect',{x:X(0),y:Y(1),width:X(1)-X(0),height:Y(0)-Y(1),fill:'none',stroke:css('--line')},svg);
+    const t1=mk('text',{x:(w+p)/2-30,y:h-8,fill:css('--muted'),'font-size':12},svg); t1.textContent=xl;
+    const t2=mk('text',{x:10,y:Y(1)-4,fill:css('--muted'),'font-size':12},svg); t2.textContent=yl;
+    const ref=mk('line',{stroke:css('--faint'),'stroke-dasharray':'4 4'},svg), path=mk('polyline',{fill:'none',stroke:css('--accent'),'stroke-width':2.4},svg), pt=mk('circle',{r:6,fill:css('--pos'),stroke:css('--bg'),'stroke-width':2},svg);
+    return {draw(pts,cur,refLine){ path.setAttribute('points',pts.map(q=>X(q[0])+','+Y(q[1])).join(' ')); pt.setAttribute('cx',X(cur[0])); pt.setAttribute('cy',Y(cur[1]));
+      const [a,b]=refLine; ref.setAttribute('x1',X(a[0]));ref.setAttribute('y1',Y(a[1]));ref.setAttribute('x2',X(b[0]));ref.setAttribute('y2',Y(b[1])); }};
   }
-  function curves(){
-    const roc=[], pr=[]; let ap=0, prevR=0;
-    for(let t=XMAX+2; t>=XMIN-2; t-=.02){ const s=stats(t); roc.push([s.fpr,s.tpr]); pr.push([s.rec,s.prec]); ap += (s.rec-prevR)*s.prec; prevR=s.rec; }
-    const s=stats(st.th);
-    plotCurve('roc', roc, [s.fpr,s.tpr], null, true);
-    plotCurve('prc', pr, [s.rec,s.prec], st.prev, false);
-    $('auc').textContent = Phi(st.sep/Math.SQRT2).toFixed(3);
-    $('ap').textContent = ap.toFixed(3); $('base').textContent = st.prev.toFixed(3);
-  }
-  const fmt=n=>Math.round(n).toLocaleString('en-US'), pc=v=>v.toFixed(3);
-  function table(){
-    const s=stats(st.th);
-    $('cm').innerHTML = `<div class="h"></div><div class="h">said positive</div><div class="h">said negative</div>
-      <div class="h" style="writing-mode:vertical-rl;transform:rotate(180deg)">really +</div><div class="tp">TP<b>${fmt(s.TP)}</b><span class="small muted">caught</span></div><div class="fn">FN<b>${fmt(s.FN)}</b><span class="small muted">missed</span></div>
-      <div class="h" style="writing-mode:vertical-rl;transform:rotate(180deg)">really −</div><div class="fp">FP<b>${fmt(s.FP)}</b><span class="small muted">false alarm</span></div><div class="tn">TN<b>${fmt(s.TN)}</b><span class="small muted">left alone</span></div>`;
-    $('mets').innerHTML = [['Precision',s.prec],['Recall (TPR)',s.rec],['F1',s.f1],['FPR',s.fpr],['Specificity',s.spec],['Accuracy',s.acc]]
-      .map(([k,v])=>`<div><span>${k}</span><b>${pc(v)}</b></div>`).join('');
-    $('tho').textContent=st.th.toFixed(2); $('sepo').textContent=st.sep.toFixed(2); $('prevo').textContent=(st.prev*100).toFixed(st.prev<.1?1:0)+'%';
-  }
-  function cost(){
-    const cfn=+$('cfn').value, cfp=+$('cfp').value; $('cfno').textContent=cfn; $('cfpo').textContent=cfp;
-    const c=$('costc'), {g,w,h}=setup(c); const pad=22, x=v=>pad+(v-XMIN)/(XMAX-XMIN)*(w-2*pad);
-    const pts=[]; let best=null;
-    for(let t=XMIN; t<=XMAX; t+=.02){ const s=stats(t); const v=cfn*s.FN+cfp*s.FP; pts.push([t,v]); if(!best||v<best[1]) best=[t,v]; }
-    const mx=Math.max(...pts.map(p=>p[1])), y=v=>h-pad-v/mx*(h-2*pad);
-    g.clearRect(0,0,w,h); g.beginPath(); pts.forEach((p,i)=>i?g.lineTo(x(p[0]),y(p[1])):g.moveTo(x(p[0]),y(p[1]))); g.strokeStyle=css('--warn'); g.lineWidth=2; g.stroke();
-    g.setLineDash([5,4]); g.strokeStyle=css('--text'); g.beginPath(); g.moveTo(x(st.th),6); g.lineTo(x(st.th),h-pad); g.stroke(); g.setLineDash([]);
-    g.beginPath(); g.arc(x(best[0]),y(best[1]),5,0,7); g.fillStyle=css('--good'); g.fill();
-    g.fillStyle=css('--muted'); g.font='11px system-ui'; g.fillText('dashed = your threshold · green = cheapest', pad, 14);
-    $('best').textContent=best[0].toFixed(2); c._best=best[0];
-  }
-  function all(){ table(); drawDist(); curves(); cost(); }
-  $('th').oninput=e=>{st.th=+e.target.value; all();};
-  $('sep').oninput=e=>{st.sep=+e.target.value; all();};
-  $('prev').oninput=e=>{st.prev=PREV(+e.target.value); all();};
-  ['cfn','cfp'].forEach(id=>$(id).oninput=cost);
-  $('usebest').onclick=()=>{st.th=$('costc')._best; $('th').value=st.th; all();};
-  document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{
-    const p=b.dataset.p;
-    if(p==='fraud'){st.prev=.005; st.sep=2.5; st.th=2.3;} if(p==='balanced'){st.prev=.5; st.sep=2; st.th=1;} if(p==='random'){st.sep=0; st.th=0;}
-    $('prev').value=PREVinv(st.prev); $('sep').value=st.sep; $('th').value=st.th; all();
-  });
-  // drag threshold on the distribution canvas
-  const dc=$('dist'); let drag=false;
-  const toTh=e=>{const r=dc.getBoundingClientRect(); const px=e.clientX-r.left; const v=XMIN+(px-dc._pad)/(dc._w-2*dc._pad)*(XMAX-XMIN); st.th=Math.max(-3,Math.min(6,v)); $('th').value=st.th; all();};
-  dc.addEventListener('pointerdown',e=>{drag=true; dc.setPointerCapture(e.pointerId); toTh(e);});
-  dc.addEventListener('pointermove',e=>{ if(drag) toTh(e); });
-  dc.addEventListener('pointerup',()=>drag=false);
-  function f1(){ const P=+$('fp').value, R=+$('fr').value; $('fout').textContent=`P=${P.toFixed(2)}  R=${R.toFixed(2)}  →  F1=${(P+R?2*P*R/(P+R):0).toFixed(3)}  (plain average would say ${((P+R)/2).toFixed(2)})`; }
-  $('fp').oninput=f1; $('fr').oninput=f1;
-  st.prev=PREV(60); $('prev').value=60;
-  const start=()=>{ all(); f1(); };
-  if(document.documentElement.classList.contains('locked')) document.addEventListener('learn:unlocked', start); else start();
-  window.addEventListener('resize', ()=>{ if(!document.documentElement.classList.contains('locked')) all(); });
+  const f3=v=>v.toFixed(2);
+  function out(chap,k,v){ chap.querySelectorAll(`[data-o="${k}"]`).forEach(e=>e.textContent=v); }
+  function bar(chap,k,v){ const e=chap.querySelector(`[data-bar="${k}"]`); if(e) e.style.width=(v*100).toFixed(1)+'%'; }
+  // --- build widgets lazily (they need layout) ---------------------------
+  const C=[...document.querySelectorAll('.chap')];
+  const built=new Set();
+  const D100=sep=>bags(10,90,sep,7);
+  const builders={
+    0(ch){ const s=Strip(ch.querySelector('[data-w=strip1]'),{data:D100(2),th:1.2}); s.on(c=>out(ch,'barks',c.barks)); },
+    1(ch){ const s=Strip(ch.querySelector('[data-w=strip2]'),{data:D100(2),th:1.2}); s.on(c=>['TP','FN','FP','TN'].forEach(k=>out(ch,k,c[k]))); },
+    2(ch){ const s=Strip(ch.querySelector('[data-w=strip3]'),{data:D100(2),th:1.2}); s.on(c=>{out(ch,'barks',c.barks);out(ch,'TP',c.TP);out(ch,'P',c.P);out(ch,'prec',c.barks?`${c.TP}/${c.barks} = ${f3(c.prec)}`:'— (no barks)');out(ch,'rec',`${c.TP}/${c.P} = ${f3(c.rec)}`);}); },
+    3(ch){ const s=Strip(ch.querySelector('[data-w=strip4]'),{data:D100(2),th:1.2}); s.on(c=>{out(ch,'prec',f3(c.prec));out(ch,'rec',f3(c.rec));bar(ch,'prec',c.prec);bar(ch,'rec',c.rec);});
+      const r=ch.querySelector('[data-sep]'); const u=()=>{out(ch,'sep',(+r.value).toFixed(1)); s.setData(D100(+r.value));}; r.oninput=u; out(ch,'sep','2.0'); },
+    4(ch){ const D=D100(1.6); const A=auc(D); out(ch,'auc',f3(A));
+      let picked=null; const s=Strip(ch.querySelector('[data-w=strip5]'),{data:D,th:1.2,marks:(g,sx)=>{ if(!picked) return; for(const d of picked) mk('circle',{cx:sx(d.s),cy:26+d.j*(150-46),r:11,fill:'none',stroke:css('--text'),'stroke-width':2.5},g); }});
+      const pos=D.filter(d=>d.y), neg=D.filter(d=>!d.y); let w=0,n=0;
+      const one=()=>{const p=pos[Math.floor(Math.random()*pos.length)], q=neg[Math.floor(Math.random()*neg.length)]; n++; const ok=p.s>q.s; if(ok) w++; return {p,q,ok};};
+      const show=r=>{ out(ch,'pairmsg', r ? (r.ok?'✓ The dog was more excited about the bad bag.':'✗ The dog preferred the fine bag this time.') : ''); out(ch,'pairscore', n?`${w}/${n} = ${f3(w/n)}`:'—'); s.redraw(); };
+      ch.querySelector('[data-pair]').onclick=()=>{const r=one(); picked=[r.p,r.q]; show(r);};
+      ch.querySelector('[data-pair100]').onclick=()=>{let r; for(let i=0;i<100;i++) r=one(); picked=null; show(null);};
+      ch.querySelector('[data-pairreset]').onclick=()=>{w=0;n=0;picked=null;show(null);};
+      show(null);
+      const holder=ch.querySelector('[data-w=roc5]'), cv=Curve(holder,'false-alarm rate (FPR)','recall'), sw=sweep(D);
+      s.on(c=>cv.draw(sw.roc,[c.fpr,c.rec],[[0,0],[1,1]]));
+    },
+    5(ch){ const mkD=r=>r?bags(10,990,2.2,11):bags(20,180,2.2,11);
+      let rare=0; const s=Strip(ch.querySelector('[data-w=strip6]'),{data:mkD(0),th:2});
+      const cv=Curve(ch.querySelector('[data-w=pr6]'),'recall','precision');
+      let A=auc(s.data), sw=sweep(s.data);
+      s.on(c=>{ out(ch,'auc',f3(A)); out(ch,'fpr',f3(c.fpr)); out(ch,'prec',f3(c.prec)); out(ch,'acc',f3(c.acc));
+        const base=c.P/(c.P+c.N); cv.draw(sw.pr,[c.rec,c.prec],[[0,base],[1,base]]); });
+      ch.querySelectorAll('[data-rare]').forEach(b=>b.onclick=()=>{ rare=+b.dataset.rare; ch.querySelectorAll('[data-rare]').forEach(x=>x.classList.toggle('on',x===b));
+        const d=mkD(rare); A=auc(d); sw=sweep(d); s.setData(d); });
+    },
+    6(ch){ const p=ch.querySelector('[data-f=p]'), r=ch.querySelector('[data-f=r]');
+      const u=()=>{const P=+p.value,R=+r.value,F=P+R?2*P*R/(P+R):0,A=(P+R)/2; out(ch,'fp',f3(P));out(ch,'fr',f3(R));out(ch,'f1',f3(F));out(ch,'avg',f3(A));bar(ch,'f1',F);bar(ch,'avg',A);};
+      p.oninput=u; r.oninput=u; u(); },
+    7(ch){ const D=D100(2); const cfn=ch.querySelector('[data-c=fn]'), cfp=ch.querySelector('[data-c=fp]');
+      let best=0,bestCost=0;
+      const bill=(t)=>{const c=count(D,t); return +cfn.value*c.FN + +cfp.value*c.FP;};
+      const find=()=>{ const ts=[...new Set(D.map(d=>d.s))].concat([99]); best=ts[0]; bestCost=Infinity; for(const t of ts){const b=bill(t); if(b<bestCost){bestCost=b;best=t;}} };
+      const s=Strip(ch.querySelector('[data-w=strip8]'),{data:D,th:1.2,marks:(g,sx)=>{ const x=sx(Math.min(best,3.5)); mk('line',{x1:x,x2:x,y1:6,y2:144,stroke:css('--good'),'stroke-width':3,opacity:.8},g); }});
+      const u=()=>{ out(ch,'cfn',cfn.value); out(ch,'cfp',cfp.value); find(); s.redraw(); };
+      s.on(()=>{ out(ch,'bill',bill(s.th)); out(ch,'best',bestCost); });
+      cfn.oninput=u; cfp.oninput=u; u();
+      ch.querySelector('[data-usebest]').onclick=()=>s.set(best-1e-9);
+      ch.querySelector('.try .ctl').insertAdjacentHTML('afterend','<p class="hint" style="margin:8px 0">Green line = cheapest place to draw it.</p>');
+    },
+    8(ch){ const el=ch.querySelector('[data-w=calib]'); const w=360,h=260,p=34;
+      const svg=mk('svg',{viewBox:`0 0 ${w} ${h}`,class:'chart',style:'max-width:420px'}); el.appendChild(svg);
+      const X=v=>p+v*(w-p-12), Y=v=>h-p-v*(h-p-12);
+      mk('line',{x1:X(0),y1:Y(0),x2:X(1),y2:Y(1),stroke:css('--good'),'stroke-dasharray':'4 4'},svg);
+      const good=[[.1,.1],[.3,.31],[.5,.48],[.7,.69],[.9,.88]], over=[[.1,.07],[.3,.18],[.5,.27],[.7,.35],[.9,.4]];
+      mk('polyline',{points:good.map(q=>X(q[0])+','+Y(q[1])).join(' '),fill:'none',stroke:css('--good'),'stroke-width':2.2},svg);
+      mk('polyline',{points:over.map(q=>X(q[0])+','+Y(q[1])).join(' '),fill:'none',stroke:css('--bad'),'stroke-width':2.2},svg);
+      over.concat(good).forEach((q,i)=>mk('circle',{cx:X(q[0]),cy:Y(q[1]),r:4,fill:i<5?css('--bad'):css('--good')},svg));
+      const t=(x,y,s,c)=>{const e=mk('text',{x,y,fill:c,'font-size':12},svg); e.textContent=s;};
+      t((w+p)/2-46,h-8,'what the model said',css('--muted')); t(10,Y(1)-4,'what really happened',css('--muted'));
+      t(X(.55),Y(.75),'calibrated',css('--good')); t(X(.62),Y(.3),'overconfident',css('--bad'));
+    },
+  };
+  // --- stepper ------------------------------------------------------------
+  const stepsEl=document.getElementById('steps'); let cur=0;
+  const seen=new Set(LearnStore.get('metrics.seen',[]));
+  C.forEach((c,i)=>{ const b=document.createElement('button'); b.textContent=(i+1)+'. '+c.dataset.t; b.onclick=()=>go(i); stepsEl.appendChild(b); });
+  function build(i){ if(!built.has(i) && builders[i]){ built.add(i); builders[i](C[i]); } }
+  function go(i){ cur=Math.max(0,Math.min(C.length-1,i)); C.forEach((c,j)=>c.classList.toggle('on',j===cur)); build(cur);
+    seen.add(cur); LearnStore.set('metrics.seen',[...seen]); LearnStore.set('metrics.ch',cur);
+    [...stepsEl.children].forEach((b,j)=>{b.classList.toggle('on',j===cur); b.classList.toggle('seen',seen.has(j));});
+    document.getElementById('prev').disabled=cur===0; const nx=document.getElementById('next'); nx.textContent= cur===C.length-1?'Done ✓':'Next →';
+    history.replaceState(null,'','#'+(cur+1)); }
+  document.getElementById('prev').onclick=()=>{go(cur-1); scrollTo({top:0,behavior:'smooth'});};
+  document.getElementById('next').onclick=()=>{ if(cur===C.length-1){location.href='../';return;} go(cur+1); scrollTo({top:0,behavior:'smooth'}); };
+  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>{ document.querySelectorAll('[data-view]').forEach(x=>x.classList.toggle('on',x===b));
+    const all=b.dataset.view==='all'; document.body.classList.toggle('all',all); if(all) C.forEach((c,i)=>build(i)); LearnStore.set('metrics.view',b.dataset.view); });
+  document.addEventListener('keydown',e=>{ if(e.target.closest('input')) return; if(e.key==='ArrowRight'&&!e.target.closest('svg')) go(cur+1); if(e.key==='ArrowLeft'&&!e.target.closest('svg')) go(cur-1); });
+  const start=()=>{ const h=parseInt(location.hash.slice(1)); go(h? h-1 : LearnStore.get('metrics.ch',0));
+    if(LearnStore.get('metrics.view','step')==='all') document.querySelector('[data-view=all]').click(); };
+  if(document.documentElement.classList.contains('locked')) document.addEventListener('learn:unlocked',start); else start();
 })();
 </script>
 </body>
