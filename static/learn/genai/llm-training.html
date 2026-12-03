@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>How LLMs are trained</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/chapters.css">
+<script src="../assets/learn.js"></script>
+<style>
+  .tok{display:inline-block;font-family:var(--mono);background:var(--surface-2);border:1px solid var(--line);border-radius:6px;padding:2px 7px;margin:2px}
+  .tok.m{opacity:.35;text-decoration:line-through}
+  .tok.y{border-color:var(--good);color:var(--good)}
+  .probs{display:grid;gap:6px;margin-top:10px}
+  .probs .r{display:grid;grid-template-columns:90px 1fr 60px;gap:10px;align-items:center;font-size:.92rem;cursor:pointer;padding:2px 4px;border-radius:8px}
+  .probs .r:hover{background:var(--surface-2)}
+  .probs .r.sel{outline:1px solid var(--accent)}
+  .probs .t{height:12px;background:var(--surface-2);border-radius:9px;overflow:hidden} .probs .t i{display:block;height:100%;background:var(--accent);border-radius:9px}
+  .probs b{font-family:var(--mono);text-align:right}
+  .out{font-family:var(--mono);font-size:1.05rem;margin-top:10px}
+  .ctl label{display:grid;grid-template-columns:170px 1fr 64px;gap:10px;align-items:center;font-size:.9rem;color:var(--muted);margin:6px 0}
+  @media(max-width:560px){.ctl label{grid-template-columns:1fr 64px}.ctl label input{grid-column:1/-1}}
+  .ctl output{font-family:var(--mono);color:var(--text);text-align:right}
+  svg.chart{width:100%;height:auto;display:block;background:var(--surface-2);border-radius:12px}
+  .pair{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px} @media(max-width:560px){.pair{grid-template-columns:1fr}}
+  .pair div{border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:var(--surface)}
+  .pair .ch{border-color:var(--good)} .pair .rj{border-color:var(--bad)}
+  .pair small{display:block;color:var(--muted);font-size:.78rem;margin-bottom:4px}
+</style>
+</head>
+<body data-topic="llmtrain">
+<header class="top"><div class="wrap"><a class="brand" href="../">Learn<span>.</span></a><span class="crumbs">/ GenAI / LLM training</span><span class="sp"></span>
+  <div class="tog" role="group" aria-label="View"><button class="on" data-view="step">One at a time</button><button data-view="all">Whole page</button></div></div></header>
+<main class="wrap">
+<h1 style="margin-top:22px">How an LLM is trained</h1>
+<p class="lede">Pretraining → SFT → preference tuning (RLHF / DPO). One idea per screen.</p>
+<nav class="steps" id="steps"></nav>
+
+<section class="chap" data-t="Big picture">
+  <div class="kicker">1 · The whole pipeline</div>
+  <h2>Three schools for one student</h2>
+  <div class="eli5">Imagine training a new assistant.<br>
+  <b>School 1 (pretraining):</b> they read the whole library and learn to guess the next word. Now they know a lot, but they ramble.<br>
+  <b>School 2 (SFT):</b> you show them a few thousand examples of "question → good answer". Now they answer like an assistant.<br>
+  <b>School 3 (preference tuning):</b> you show two answers and say "this one is better". Now they answer the way people <i>prefer</i>: helpful, honest, safe.</div>
+  <div class="try"><p class="hint"><b>Tap each stage</b> to see its data, objective and cost.</p><div data-w="pipeline"></div></div>
+  <div class="lock"><p><b>Pretrain = knowledge. SFT = format and behaviour. Preference tuning = quality and taste.</b> Nearly all compute goes to pretraining; nearly all product-specific work happens after it.</p></div>
+</section>
+
+<section class="chap" data-t="Next token">
+  <div class="kicker">2 · Pretraining</div>
+  <h2>Guess the next word, a trillion times</h2>
+  <div class="eli5">Cover the next word in a sentence and guess it. If you were confident and right, small penalty. If you gave the right word only a tiny chance, big penalty. Do this over trillions of words and the model has to learn grammar, facts and reasoning just to guess well.</div>
+  <div class="try"><p class="hint">Context: <span class="tok">The</span><span class="tok">invoice</span><span class="tok">is</span><span class="tok">due</span><span class="tok">next</span><span class="tok">?</span> — the true next word is <b>"month"</b>. <b>Drag the slider</b> to change how much probability the model gives "month".</p>
+    <div data-w="ce"></div></div>
+  <div class="lock"><p><b>Loss = −log(probability of the true next token)</b>, averaged over all tokens. That's cross-entropy. Perplexity = e<sup>loss</sup> ≈ "how many words it is choosing between".</p></div>
+  <details class="grown"><summary>The grown-up version</summary>
+    <p>Decoder-only transformer, causal mask (each token only sees earlier ones), so one forward pass trains on every position of the sequence at once. Data: web text, code, books; heavy filtering and deduplication matter as much as size.</p>
+    <p><b>Tokens</b> are sub-word pieces (BPE): "invoicing" → "invoic" + "ing". Roughly 1 token ≈ ¾ of an English word.</p>
+  </details>
+</section>
+
+<section class="chap" data-t="Scale">
+  <div class="kicker">3 · How big, how long</div>
+  <h2>The compute budget</h2>
+  <div class="eli5">A bigger brain needs more reading to fill it. Give a huge model too little to read and it's wasted; give a tiny model too much and it can't hold it. There's a sweet spot.</div>
+  <div class="try"><p class="hint"><b>Move the slider</b>: model size. See how much data and compute the rule of thumb says.</p><div data-w="scale"></div></div>
+  <div class="lock"><p><b>Training compute ≈ 6 × N (params) × D (tokens).</b> Chinchilla: compute-optimal is about <b>20 tokens per parameter</b>. Today's models train far past that (e.g. 15T tokens for 8B) because a smaller model is cheaper to <i>serve</i>.</p></div>
+  <div class="trap2">"Why train a small model on way more tokens than Chinchilla says?" → Chinchilla optimises <b>training</b> cost only. Inference cost is paid on every request forever, so overtraining a smaller model is cheaper overall.</div>
+</section>
+
+<section class="chap" data-t="SFT">
+  <div class="kicker">4 · Supervised fine-tuning</div>
+  <h2>Teach it to be an assistant</h2>
+  <div class="eli5">The pretrained model is a brilliant parrot of the internet: ask "How do I file taxes?" and it may continue with three more questions, like a forum page. SFT shows it thousands of examples of a question followed by one good answer, so it learns the <i>shape</i> of helping.</div>
+  <div class="try"><p class="hint">Same next-token loss, but only on the answer. <b>Toggle the mask.</b></p><div data-w="mask"></div></div>
+  <div class="lock"><p><b>SFT = next-token loss on (prompt, ideal response) pairs, loss masked to the response.</b> Thousands to ~100k high-quality examples. Quality beats quantity.</p></div>
+  <details class="grown"><summary>The grown-up version</summary>
+    <p>Chat template with role tokens (system / user / assistant). Too much SFT on narrow data causes <b>catastrophic forgetting</b>: mix in general data or use LoRA. SFT can only imitate the examples; it can't learn "better than the demonstrator".</p>
+  </details>
+</section>
+
+<section class="chap" data-t="Why preferences">
+  <div class="kicker">5 · Why a third stage</div>
+  <h2>Easier to judge than to write</h2>
+  <div class="eli5">Writing a perfect answer is hard. Picking the better of two answers is easy. So instead of more examples, collect lots of "A is better than B" judgements and teach the model to produce more A-like answers.</div>
+  <div class="try"><p class="hint">Prompt: <i>"Can I deduct my home office?"</i></p>
+    <div class="pair"><div class="ch"><small>Chosen ✓</small>Possibly, if you're self-employed and the space is used regularly and exclusively for work. Employees generally can't in the US since 2018. I can walk you through the simplified method.</div>
+    <div class="rj"><small>Rejected ✗</small>Yes! Everyone can deduct their home office. Just claim a reasonable amount.</div></div></div>
+  <div class="lock"><p><b>Preference data = (prompt, chosen, rejected).</b> It captures helpfulness, honesty and safety, which are hard to demonstrate but easy to compare.</p></div>
+</section>
+
+<section class="chap" data-t="RLHF">
+  <div class="kicker">6 · RLHF</div>
+  <h2>A judge, then practice with a leash</h2>
+  <div class="eli5">Step 1: train a <b>judge</b> (the reward model) on the "A better than B" data, so it can score any answer.<br>
+  Step 2: let the assistant practise; the judge scores each answer and the assistant learns to score higher (PPO).<br>
+  But the assistant may find tricks the judge wrongly loves (long, flattering answers). So you put it on a <b>leash</b>: a penalty for drifting too far from the SFT model.</div>
+  <div class="try"><p class="hint"><b>Move the leash strength β.</b> Weak leash → judge score climbs, but real quality collapses (reward hacking).</p><div data-w="kl"></div></div>
+  <div class="lock"><p><b>Reward model:</b> P(A ≻ B) = σ(r(A) − r(B)) (Bradley–Terry).<br><b>RL objective:</b> maximise r(answer) − β · KL(policy ‖ SFT reference).</p></div>
+  <div class="trap2">"What is reward hacking?" → the policy exploits flaws in the learned reward model (verbosity, sycophancy) so the RM score rises while true quality falls. Fixes: KL penalty, better/ensemble RMs, length control, refreshing preference data.</div>
+</section>
+
+<section class="chap" data-t="DPO">
+  <div class="kicker">7 · DPO</div>
+  <h2>Skip the judge</h2>
+  <div class="eli5">RLHF needs a judge, a practising student, a leash and a lot of tuning. DPO noticed you can do the same job with one simple loss: directly make the chosen answer <i>more</i> likely and the rejected answer <i>less</i> likely, compared with where the SFT model started.</div>
+  <div class="try"><p class="hint"><b>Drag the margin</b>: how much more the model now prefers chosen over rejected (relative to the reference).</p><div data-w="dpo"></div></div>
+  <div class="lock"><p><b>DPO loss = −log σ(β · [ (log π(c) − log π<sub>ref</sub>(c)) − (log π(r) − log π<sub>ref</sub>(r)) ])</b><br>No reward model, no sampling, no PPO. Same KL idea is hidden inside via π<sub>ref</sub>.</p></div>
+  <details class="grown"><summary>RLHF vs DPO: when to pick which</summary>
+    <table><tr><th></th><th>RLHF (PPO)</th><th>DPO</th></tr>
+    <tr><td>Models in memory</td><td>4 (policy, ref, RM, value)</td><td>2 (policy, ref)</td></tr>
+    <tr><td>Data</td><td>can use fresh on-policy samples</td><td>fixed offline pairs</td></tr>
+    <tr><td>Stability</td><td>finicky</td><td>simple, like SFT</td></tr>
+    <tr><td>Best when</td><td>you have a good RM / verifiable reward, big team</td><td>you have preference pairs and want it cheap</td></tr></table>
+  </details>
+</section>
+
+<section class="chap" data-t="Newer ideas">
+  <div class="kicker">8 · What else to name-drop</div>
+  <h2>The 2024–26 additions</h2>
+  <div class="pat">
+    <div><b>RL with verifiable rewards</b><small>Reward = did the maths answer match / did the code pass tests. No reward model to hack. Basis of reasoning models (GRPO: score a group of samples, compare each to the group mean, no value network).</small></div>
+    <div><b>RLAIF / Constitutional AI</b><small>An AI judge, guided by written principles, produces the preference labels. Cheaper and more consistent than humans.</small></div>
+    <div><b>Distillation</b><small>A big teacher model generates answers or logits; a small student learns from them. How small fast models get good.</small></div>
+    <div><b>LoRA / PEFT</b><small>Train small low-rank adapters instead of all weights: cheap fine-tuning, many adapters per base model. (Next lesson.)</small></div>
+  </div>
+  <div class="lock"><p><b>Intuit bridge:</b> Intuit doesn't pretrain frontier models. The realistic levers are SFT/LoRA on domain data (tax, accounting), DPO on expert preferences, RAG for fresh facts, and strong eval. Say that.</p></div>
+</section>
+
+<section class="chap" data-t="Quiz">
+  <div class="kicker">9 · Test yourself</div>
+  <h2>Interview questions</h2>
+  <section class="quiz" data-topic="llmtrain">
+    <div class="q" data-id="t1"><div class="p">Name the three training stages and what each one adds.</div><div class="a">Pretraining → knowledge and language (next-token on huge text). SFT → assistant format/behaviour (demonstrations). Preference tuning (RLHF/DPO) → helpfulness, honesty, safety, taste (comparisons).</div></div>
+    <div class="q" data-id="t2"><div class="p">What is the pretraining loss? What does perplexity 10 mean?</div><div class="a">Cross-entropy: mean of −log p(true next token). Perplexity = e<sup>loss</sup>; 10 ≈ as uncertain as choosing uniformly among 10 tokens.</div></div>
+    <div class="q" data-id="t3"><div class="p">In SFT, why mask the loss on prompt tokens?</div><div class="a">We want to learn to produce responses, not to model user prompts. Training on prompts wastes capacity and can make the model imitate users.</div></div>
+    <div class="q" data-id="t4"><div class="p">Why not just do more SFT instead of RLHF?</div><div class="a">SFT only imitates demonstrations, capped at demonstrator quality, and doesn't learn what's <i>worse</i>. Comparisons are cheaper to collect, capture subtle quality, and let the model improve beyond the demos.</div></div>
+    <div class="q" data-id="t5"><div class="p">What is the KL term in RLHF for?</div><div class="a">Keeps the policy close to the SFT reference: prevents reward hacking, keeps language fluent, preserves knowledge. β trades reward gain against drift.</div></div>
+    <div class="q" data-id="t6"><div class="p">Write the reward-model loss.</div><div class="a">−log σ(r(chosen) − r(rejected)) (Bradley–Terry pairwise loss).</div></div>
+    <div class="q" data-id="t7"><div class="p">DPO vs RLHF: one advantage and one disadvantage of DPO.</div><div class="a">+ No reward model or RL loop: simpler, stable, 2 models in memory. − Offline: only learns from fixed pairs, can't explore; can overfit preferences; weaker when a strong reward signal exists.</div></div>
+    <div class="q" data-id="t8"><div class="p">Compute ≈ ? for a 7B model on 2T tokens.</div><div class="a">6·N·D = 6 × 7e9 × 2e12 ≈ 8.4e22 FLOPs.</div></div>
+    <div class="q" data-id="t9"><div class="p">Why do labs train small models far beyond 20 tokens/param?</div><div class="a">Chinchilla minimises training compute only. Inference dominates lifetime cost, so a smaller, over-trained model is cheaper to serve at the same quality.</div></div>
+    <div class="q" data-id="t10"><div class="p">Your fine-tuned tax model got worse at general chat. Name it and two fixes.</div><div class="a">Catastrophic forgetting. Mix general data into fine-tuning; use LoRA / lower LR / fewer epochs; regularise toward the base (KL).</div></div>
+    <div class="q" data-id="t11"><div class="p">What's reward hacking? Give a real example.</div><div class="a">Optimising the proxy reward instead of true quality: e.g. answers get longer and more flattering because the RM liked length. Fix with KL, length penalties, better RMs.</div></div>
+    <div class="q" data-id="t12"><div class="p">What is GRPO and why is it used for reasoning?</div><div class="a">Group Relative Policy Optimisation: sample several answers per prompt, advantage = reward minus the group's mean; no value network. Pairs well with verifiable rewards (correct answer / tests pass), which can't be hacked like an RM.</div></div>
+  </section>
+</section>
+
+<section class="chap" data-t="Cheat sheet">
+  <div class="kicker">10 · One screen to revise</div>
+  <h2>Cheat sheet</h2>
+  <table>
+    <tr><th>Stage</th><th>Data</th><th>Loss</th><th>Gives</th></tr>
+    <tr><td>Pretrain</td><td>trillions of tokens</td><td>−log p(next token)</td><td>knowledge</td></tr>
+    <tr><td>SFT</td><td>(prompt, ideal answer)</td><td>same, masked to answer</td><td>assistant behaviour</td></tr>
+    <tr><td>Reward model</td><td>(prompt, chosen, rejected)</td><td>−log σ(r<sub>c</sub> − r<sub>r</sub>)</td><td>a judge</td></tr>
+    <tr><td>RLHF</td><td>prompts + RM</td><td>max r − β·KL</td><td>preferred answers</td></tr>
+    <tr><td>DPO</td><td>(prompt, chosen, rejected)</td><td>−log σ(β·Δ log-ratio)</td><td>same, no RM</td></tr>
+  </table>
+  <p class="small muted" style="margin-top:12px">Compute ≈ 6ND · Chinchilla ≈ 20 tokens/param · perplexity = e<sup>loss</sup> · KL leash stops reward hacking.</p>
+</section>
+
+<div class="nav"><button class="btn" id="prev">← Back</button><button class="btn primary" id="next">Next →</button></div>
+</main>
+<footer class="wrap">Progress is stored only in this browser.</footer>
+<script>
+(function(){
+  const W = window.W = window.W || {};
+  W.pipeline = el => {
+    const S = [
+      ['Pretraining', 'Data: trillions of tokens of web, code, books.<br>Objective: predict the next token.<br>Cost: ~all of the compute (thousands of GPUs, weeks to months).<br>Result: a "base model" that knows a lot but just continues text.'],
+      ['SFT', 'Data: ~10k–100k (prompt, ideal answer) pairs written by experts.<br>Objective: same next-token loss, only on the answer.<br>Cost: hours to days.<br>Result: follows instructions, chat format.'],
+      ['Preference tuning', 'Data: (prompt, chosen, rejected) comparisons from humans or an AI judge.<br>Objective: RLHF (reward model + PPO) or DPO.<br>Cost: days.<br>Result: more helpful, honest, safe; better tone.'],
+      ['Eval & ship', 'Benchmarks + human eval + red-teaming + task-specific evals. Then serving: quantisation, batching, guardrails.']];
+    el.innerHTML = `<div class="flow">${S.map((s,i)=>`${i?'<span class="ar">→</span>':''}<button class="st" data-i="${i}">${s[0]}</button>`).join('')}</div><div class="panel"></div>`;
+    const p = el.querySelector('.panel');
+    const pick = i => { el.querySelectorAll('.st').forEach((b,j)=>b.classList.toggle('on', j===i)); p.innerHTML = S[i][1]; };
+    el.querySelectorAll('.st').forEach(b => b.onclick = () => pick(+b.dataset.i)); pick(0);
+  };
+  W.ce = el => {
+    el.innerHTML = `<div class="ctl"><label>P("month")<input type="range" min="1" max="99" value="40"><output></output></label></div>
+      <div class="probs"></div><div class="out"></div>`;
+    const r = el.querySelector('input'), o = el.querySelector('output'), pr = el.querySelector('.probs'), out = el.querySelector('.out');
+    const draw = () => { const p = r.value/100, rest = 1-p;
+      const rows = [['month',p],['week',rest*.45],['year',rest*.25],['Monday',rest*.2],['banana',rest*.1]];
+      o.textContent = p.toFixed(2);
+      pr.innerHTML = rows.map(([w,v])=>`<div class="r"><span class="mono">${w}</span><span class="t"><i style="width:${v*100}%;${w==='month'?'background:var(--good)':''}"></i></span><b>${v.toFixed(2)}</b></div>`).join('');
+      const L = -Math.log(p); out.innerHTML = `loss = −log(${p.toFixed(2)}) = <b style="color:${L>1.5?'var(--bad)':L>.5?'var(--warn)':'var(--good)'}">${L.toFixed(2)}</b>`; };
+    r.oninput = draw; draw();
+  };
+  W.scale = el => {
+    el.innerHTML = `<div class="ctl"><label>Model size (params)<input type="range" min="0" max="5" step="1" value="2"><output></output></label></div><div class="panel"></div>`;
+    const sizes = [1e9, 3e9, 8e9, 70e9, 405e9, 1e12], r = el.querySelector('input'), o = el.querySelector('output'), p = el.querySelector('.panel');
+    const f = x => x>=1e12 ? (x/1e12).toFixed(x>=1e13?0:1)+'T' : (x/1e9).toFixed(0)+'B';
+    const draw = () => { const N = sizes[r.value], D = 20*N, C = 6*N*D; o.textContent = f(N);
+      p.innerHTML = `Chinchilla-optimal data ≈ 20 × ${f(N)} = <b>${f(D)} tokens</b><br>Compute ≈ 6 × N × D = <b>${C.toExponential(1)} FLOPs</b><br><span class="muted small">Memory just to hold weights in bf16: ${(N*2/1e9).toFixed(0)} GB · training needs ~8× more (grads + Adam states).</span>`; };
+    r.oninput = draw; draw();
+  };
+  W.mask = el => {
+    const P = ['<user>','What','is','GST','?','</user>'], A = ['<asst>','A','tax','on','goods','and','services','.'];
+    el.innerHTML = `<div class="ctl2"><button class="btn">Mask prompt: ON</button></div><div class="out" style="line-height:2"></div><p class="small muted">Green = tokens that contribute to the loss.</p>`;
+    let on = true; const b = el.querySelector('button'), o = el.querySelector('.out');
+    const draw = () => { b.textContent = 'Mask prompt: ' + (on?'ON':'OFF');
+      o.innerHTML = P.map(t=>`<span class="tok ${on?'m':'y'}">${t.replace(/</g,'&lt;')}</span>`).join('') + A.map(t=>`<span class="tok y">${t.replace(/</g,'&lt;')}</span>`).join(''); };
+    b.onclick = () => { on = !on; draw(); }; draw();
+  };
+  W.kl = el => {
+    el.innerHTML = `<div class="ctl"><label>Leash strength β<input type="range" min="0" max="100" value="30"><output></output></label></div><svg class="chart" viewBox="0 0 400 200"></svg>
+      <p class="small muted"><span style="color:var(--accent)">━ reward-model score</span> &nbsp; <span style="color:var(--good)">━ true quality</span> &nbsp; over training steps</p>`;
+    const r = el.querySelector('input'), o = el.querySelector('output'), s = el.querySelector('svg');
+    const draw = () => { const b = r.value/100; o.textContent = b.toFixed(2);
+      let rm = '', tq = '';
+      for (let t=0; t<=60; t++) { const x = 20 + t*6;
+        const cap = .2 + .45*(1-b);                       // how far policy may drift
+        const drift = cap*(1-Math.exp(-t/12));
+        const rmS = .2 + drift*1.1;
+        const hack = Math.max(0, drift-.5);
+        const tqS = .2 + Math.min(drift,.5)*.9 - hack*3.5;
+        rm += (t?'L':'M')+x+','+(180-rmS*150); tq += (t?'L':'M')+x+','+(180-Math.max(.02,tqS)*150); }
+      s.innerHTML = `<line x1="20" y1="180" x2="390" y2="180" stroke="#2a2f3a"/><path d="${rm}" fill="none" stroke="#8ab4ff" stroke-width="2.5"/><path d="${tq}" fill="none" stroke="#6cc58a" stroke-width="2.5"/>
+        <text x="380" y="20" fill="#9aa3b2" font-size="12" text-anchor="end">${b<.15?'weak leash: reward hacking':b>.8?'tight leash: barely learns':'balanced'}</text>`; };
+    r.oninput = draw; draw();
+  };
+  W.dpo = el => {
+    el.innerHTML = `<div class="ctl"><label>β · margin<input type="range" min="-40" max="60" value="0"><output></output></label></div><div class="out"></div>`;
+    const r = el.querySelector('input'), o = el.querySelector('output'), out = el.querySelector('.out');
+    const draw = () => { const m = r.value/10, L = Math.log(1+Math.exp(-m)), g = 1/(1+Math.exp(m)); o.textContent = m.toFixed(1);
+      out.innerHTML = `loss = −log σ(${m.toFixed(1)}) = <b>${L.toFixed(2)}</b><br><span class="small muted">push strength (gradient weight) = σ(−margin) = <b>${g.toFixed(2)}</b> · ${m<0?'model prefers the rejected answer → strong push':m>3?'already prefers chosen → almost no push':'learning'}</span>`; };
+    r.oninput = draw; draw();
+  };
+})();
+</script>
+<script src="../assets/chapters.js"></script>
+</body>
+</html>

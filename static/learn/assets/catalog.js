@@ -30,7 +30,7 @@ window.LEARN_CATALOG = [
     {id:'embeddings', title:'Embeddings & similarity', status:'soon', tags:['cosine','contrastive','ann']},
   ]},
   { id:'genai', title:'GenAI & LLMs', icon:'✦', blurb:'Building real products on top of LLMs.', topics:[
-    {id:'llmtrain', title:'Pretraining, SFT, RLHF, DPO', status:'soon', tags:['alignment','reward model']},
+    {id:'llmtrain', title:'Pretraining, SFT, RLHF, DPO', status:'ready', href:'genai/llm-training.html', q:12, tags:['alignment','reward model']},
     {id:'rag', title:'RAG end to end', status:'soon', tags:['chunking','retrieval','rerank','hybrid search']},
     {id:'finetune', title:'Fine-tune vs RAG vs prompt; LoRA', status:'soon', tags:['lora','qlora','peft']},
     {id:'agents', title:'Agents & tool calling', status:'soon', tags:['react','memory','planning']},
@@ -44,7 +44,7 @@ window.LEARN_CATALOG = [
   { id:'dsa', title:'DSA patterns (C++)', icon:'{ }', blurb:'Patterns, not problems: recognise, then apply.', topics:[
     {id:'hashing', title:'Hashing & counting', status:'soon', tags:['unordered_map','prefix sum']},
     {id:'stack', title:'Stacks & monotonic stacks', status:'soon', tags:['next greater','parsing']},
-    {id:'graphs', title:'BFS / DFS on grids & graphs', status:'soon', tags:['islands','multi-source bfs']},
+    {id:'graphs', title:'Grids: BFS / DFS and the 5 patterns', status:'ready', href:'dsa/grids.html', q:10, tags:['islands','multi-source bfs']},
     {id:'topo', title:'Topological sort', status:'soon', tags:['kahn','dag']},
     {id:'dp', title:'Dynamic programming', status:'soon', tags:['memo','tabulation','knapsack']},
     {id:'heap', title:'Heaps & streaming', status:'soon', tags:['priority_queue','top-k','median']},
