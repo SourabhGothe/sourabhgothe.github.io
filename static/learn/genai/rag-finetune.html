@@ -1,0 +1,250 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>RAG vs fine-tuning</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/chapters.css">
+<script src="../assets/learn.js"></script>
+<style>
+  .ctl label{display:grid;grid-template-columns:170px 1fr 70px;gap:10px;align-items:center;font-size:.9rem;color:var(--muted);margin:6px 0}
+  @media(max-width:560px){.ctl label{grid-template-columns:1fr 70px}.ctl label input{grid-column:1/-1}}
+  .ctl output{font-family:var(--mono);color:var(--text);text-align:right}
+  .doc{font-size:.92rem;line-height:1.9;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .doc span{border-radius:4px;padding:1px 0}
+  .stat{font-family:var(--mono);margin-top:8px;font-size:.92rem}
+  .res{display:grid;gap:6px;margin-top:8px}
+  .res .r{display:grid;grid-template-columns:28px 1fr 64px 64px 64px;gap:8px;align-items:center;font-size:.88rem;padding:6px 8px;border-radius:8px;background:var(--surface);border:1px solid var(--line)}
+  .res .r.top{border-color:var(--good)}
+  .res .h{background:none;border:0;color:var(--faint);font-size:.75rem}
+  .res b{font-family:var(--mono);text-align:right}
+  .q3{display:grid;gap:10px;margin:10px 0}
+  .q3 .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+  .q3 .row span{flex:1;min-width:220px}
+  .q3 .row button.on{border-color:var(--accent);background:var(--surface-2)}
+  .verdict{border:1px solid var(--accent);border-radius:12px;padding:12px 16px;background:rgba(138,180,255,.06)}
+  .mem{display:grid;gap:6px;margin-top:8px}
+  .mem .r{display:grid;grid-template-columns:110px 1fr 80px;gap:10px;align-items:center;font-size:.9rem}
+  .mem .t{height:14px;background:var(--surface-2);border-radius:9px;overflow:hidden} .mem .t i{display:block;height:100%;border-radius:9px}
+  .mem b{font-family:var(--mono);text-align:right}
+</style>
+</head>
+<body data-topic="finetune">
+<header class="top"><div class="wrap"><a class="brand" href="../">Learn<span>.</span></a><span class="crumbs">/ GenAI / RAG &amp; fine-tuning</span><span class="sp"></span>
+  <div class="tog" role="group" aria-label="View"><button class="on" data-view="step">One at a time</button><button data-view="all">Whole page</button></div></div></header>
+<main class="wrap">
+<h1 style="margin-top:22px">Prompt, RAG or fine-tune?</h1>
+<p class="lede">The three levers for adapting an LLM, how RAG really works, LoRA, and what it costs to serve.</p>
+<nav class="steps" id="steps"></nav>
+
+<section class="chap" data-t="3 levers">
+  <div class="kicker">1 · The big picture</div>
+  <h2>Instructions, open book, or study</h2>
+  <div class="eli5">You hire a smart new accountant.<br>
+  <b>Prompting</b> = give them clear instructions and a few examples. Cheap, instant.<br>
+  <b>RAG</b> = let them take an <b>open-book exam</b>: before answering, they look up the right pages in your company handbook. Great for facts that change.<br>
+  <b>Fine-tuning</b> = send them on a <b>course</b> so the skill becomes second nature: your format, your tone, your domain shorthand. It changes <i>how</i> they behave, not what today's facts are.</div>
+  <div class="try"><p class="hint"><b>Answer three questions</b> about your use case.</p><div data-w="decide"></div></div>
+  <div class="lock"><p><b>Knowledge → RAG. Behaviour / format / style / latency → fine-tune. Try prompting first, always.</b> They combine: a fine-tuned model can still use RAG.</p></div>
+</section>
+
+<section class="chap" data-t="RAG pipeline">
+  <div class="kicker">2 · RAG end to end</div>
+  <h2>Two pipelines: offline and online</h2>
+  <div class="try"><p class="hint"><b>Tap each stage.</b></p><div data-w="pipe"></div></div>
+  <div class="lock"><p><b>Offline:</b> load → clean → chunk → embed → index (+ metadata, permissions).<br><b>Online:</b> rewrite query → retrieve (hybrid) → rerank → build prompt with sources → generate with citations → check.</p></div>
+</section>
+
+<section class="chap" data-t="Chunking">
+  <div class="kicker">3 · Chunking</div>
+  <h2>Cut the book into the right-size pages</h2>
+  <div class="eli5">If you cut a manual into tiny scraps, each scrap lacks context ("it" — what is "it"?). If you cut it into whole chapters, the search can't tell which part answers the question, and you stuff the prompt with junk. You want paragraph-sized pieces with a little <b>overlap</b> so a sentence isn't cut in half.</div>
+  <div class="try"><p class="hint"><b>Move the sliders.</b> Each colour is one chunk. Question: <i>"When is the quarterly estimated tax due?"</i></p><div data-w="chunk"></div></div>
+  <div class="lock"><p>Typical start: <b>300–800 tokens, 10–20% overlap</b>, split on structure (headings, paragraphs, table rows) not raw character counts. Keep metadata (doc, section, date, ACL) on every chunk.</p></div>
+  <details class="grown"><summary>Smarter chunking</summary><p><b>Parent–child:</b> retrieve small chunks for precision, then pass their parent section for context. <b>Contextual chunking:</b> prepend a one-line summary of the document to each chunk before embedding. <b>Tables/forms</b> (tax docs!): keep rows with headers; extract to structured fields.</p></details>
+</section>
+
+<section class="chap" data-t="Retrieval">
+  <div class="kicker">4 · Finding the right chunks</div>
+  <h2>Keywords + meaning, then a careful judge</h2>
+  <div class="eli5"><b>BM25 (keyword search)</b> is great at exact words: form numbers, codes ("1099-NEC"). <b>Embeddings (dense search)</b> are great at meaning: "money I owe the government every 3 months" ≈ "quarterly estimated tax". Use <b>both</b> and merge. Then a slower, smarter <b>reranker</b> reads the top 50 and picks the best 5.</div>
+  <div class="try"><p class="hint"><b>Toggle the retrievers.</b> Query: <i>"how do I pay 1040-ES every three months"</i></p><div data-w="hybrid"></div></div>
+  <div class="lock"><p><b>Hybrid = BM25 + dense, merged by Reciprocal Rank Fusion</b>: score = Σ 1/(60 + rank). Then <b>cross-encoder rerank</b> top-50 → top-5. Vector index: <b>HNSW</b> (approximate nearest neighbour, ~log n).</p></div>
+  <details class="grown"><summary>Bi-encoder vs cross-encoder</summary><p><b>Bi-encoder</b> (embeddings): query and doc encoded separately → fast, precomputable, used for retrieval. <b>Cross-encoder</b>: reads query + doc together → much more accurate, but must run per pair → only for reranking a short list.</p></details>
+</section>
+
+<section class="chap" data-t="RAG failures">
+  <div class="kicker">5 · What goes wrong</div>
+  <h2>Debug RAG by stage</h2>
+  <div class="pat">
+    <div><b>Not retrieved</b><small>Right doc never in top-k. Fix: hybrid search, query rewriting, better chunking, more k. <i>Metric: recall@k</i></small></div>
+    <div><b>Retrieved but ranked low</b><small>Fix: reranker, metadata filters (year, product). <i>Metric: MRR / nDCG</i></small></div>
+    <div><b>In context but ignored</b><small>"Lost in the middle": long prompts, key chunk in the middle. Fix: fewer, better chunks; put best first.</small></div>
+    <div><b>Answer not grounded</b><small>Model adds facts not in the sources. Fix: cite-or-abstain instruction, faithfulness check. <i>Metric: faithfulness</i></small></div>
+    <div><b>Stale</b><small>Tax law changed, index didn't. Fix: incremental re-index, dates in metadata, prefer newest.</small></div>
+    <div><b>Leaks data</b><small>User sees another customer's docs. Fix: <b>filter by ACL at retrieval time</b>, never "ask the LLM not to".</small></div>
+  </div>
+  <div class="lock"><p>Evaluate <b>retrieval</b> (recall@k, MRR) and <b>generation</b> (faithfulness, answer relevance, correctness) <b>separately</b>. Otherwise you can't tell which half broke.</p></div>
+</section>
+
+<section class="chap" data-t="Fine-tuning">
+  <div class="kicker">6 · Fine-tuning and LoRA</div>
+  <h2>Train a small add-on, not the whole brain</h2>
+  <div class="eli5">Full fine-tuning rewrites all 8 billion knobs: expensive, and you need a full copy per task. <b>LoRA</b> freezes the original model and learns a tiny "correction" for some weight matrices, made from two thin matrices multiplied together. You can keep one base model and swap in a small adapter per team or task.</div>
+  <div class="try"><p class="hint"><b>Move the rank r.</b> One weight matrix W is d × d. LoRA learns ΔW = B·A with B: d×r and A: r×d.</p><div data-w="lora"></div></div>
+  <div class="lock"><p><b>LoRA:</b> W' = W + (α/r)·B·A, only A and B train; r = 8–64 typical; ~0.1–1% of params. <b>QLoRA:</b> base model in 4-bit + LoRA adapters → fine-tune a 70B on one big GPU.</p></div>
+  <div class="trap2">"Fine-tune to teach the model our latest tax rules?" → <b>No</b>: fine-tuning is poor at reliably injecting facts, they go stale, and you can't cite them. Use RAG for facts; fine-tune for behaviour (format, tone, tool-call style, domain language), or to distil a big model into a cheaper one.</div>
+</section>
+
+<section class="chap" data-t="Serving cost">
+  <div class="kicker">7 · Serving</div>
+  <h2>Memory, latency, cost</h2>
+  <div class="eli5">To answer, the model's weights must sit in GPU memory. Fewer bits per weight = smaller and faster, with a small quality cost. While generating, it also keeps a "scratchpad" of every previous token (the <b>KV cache</b>), which grows with context length and with the number of users at once.</div>
+  <div class="try"><p class="hint"><b>Pick a model size and precision.</b></p><div data-w="mem"></div></div>
+  <div class="lock"><p><b>Weights memory ≈ params × bytes</b> (bf16 = 2, int8 = 1, int4 = 0.5). <b>Latency</b> = time-to-first-token (prefill, compute-bound) + time-per-output-token (decode, memory-bound). Throughput tricks: <b>continuous batching, paged KV cache (vLLM), prefix caching, speculative decoding</b>.</p></div>
+  <details class="grown"><summary>Cost levers to say in a design interview</summary><p>Route easy queries to a small model (cascade), cache frequent answers, cap output length, quantise, batch, distil a fine-tuned small model for one high-volume task, stream tokens for perceived latency.</p></details>
+</section>
+
+<section class="chap" data-t="Intuit cases">
+  <div class="kicker">8 · Apply it</div>
+  <h2>Three Intuit-style scenarios</h2>
+  <div class="pat">
+    <div><b>"Answer questions about this year's tax rules"</b><small>RAG over IRS publications + internal guidance, dated metadata, citations, abstain when unsure. Facts change yearly → not fine-tuning.</small></div>
+    <div><b>"Categorise 1B transactions cheaply"</b><small>High volume, fixed label set → fine-tune / distil a small model (or classic GBM on embeddings). Latency and cost dominate. Big LLM only for the hard tail.</small></div>
+    <div><b>"Assistant that answers about MY QuickBooks data"</b><small>Tools / SQL over the user's data (not a vector index), strict per-tenant ACL, LLM plans and explains. RAG for help-center docs.</small></div>
+  </div>
+  <div class="lock"><p>Pattern for your answer: <b>start with prompting + eval set → add RAG for knowledge → fine-tune only when you've proven a behaviour gap or need cost/latency</b>. Always mention evaluation and guardrails.</p></div>
+</section>
+
+<section class="chap" data-t="Quiz">
+  <div class="kicker">9 · Test yourself</div>
+  <h2>Interview questions</h2>
+  <section class="quiz" data-topic="finetune">
+    <div class="q" data-id="r1"><div class="p">RAG vs fine-tuning: one sentence each on when to use them.</div><div class="a">RAG for knowledge that is large, changing, private or needs citations. Fine-tuning for behaviour: format, style, domain language, tool use, or cheaper/faster distilled models.</div></div>
+    <div class="q" data-id="r2"><div class="p">Steps of the offline and online RAG pipelines?</div><div class="a">Offline: load, clean, chunk, embed, index with metadata/ACL. Online: query rewrite, hybrid retrieve, rerank, prompt with sources, generate with citations, check.</div></div>
+    <div class="q" data-id="r3"><div class="p">Chunks too small vs too large: the problem with each?</div><div class="a">Too small: lose context, ambiguous. Too large: diluted embeddings, worse ranking, waste context window, more cost.</div></div>
+    <div class="q" data-id="r4"><div class="p">Why hybrid retrieval?</div><div class="a">BM25 catches exact terms (codes, names, form numbers); dense catches paraphrase/meaning. Fusing (RRF) beats either alone.</div></div>
+    <div class="q" data-id="r5"><div class="p">Bi-encoder vs cross-encoder?</div><div class="a">Bi-encoder: separate embeddings, fast, used to retrieve. Cross-encoder: joint read of query+doc, accurate but slow, used to rerank a shortlist.</div></div>
+    <div class="q" data-id="r6"><div class="p">How do you evaluate a RAG system?</div><div class="a">Retrieval: recall@k, MRR/nDCG on labelled query→doc pairs. Generation: faithfulness/groundedness, answer relevance, correctness (human or LLM-judge, calibrated against humans). Plus latency, cost, and online feedback.</div></div>
+    <div class="q" data-id="r7"><div class="p">How do you stop RAG leaking another customer's data?</div><div class="a">Enforce access control in the retriever: filter by tenant/user ACL metadata before results reach the LLM. Never rely on the prompt.</div></div>
+    <div class="q" data-id="r8"><div class="p">What is LoRA, and why is it cheap?</div><div class="a">Freeze W, learn ΔW = B·A with rank r ≪ d. Trains ~0.1–1% of params, small optimizer state, adapters are MBs and swappable.</div></div>
+    <div class="q" data-id="r9"><div class="p">How many trainable params does LoRA add to a 4096×4096 matrix at r = 16?</div><div class="a">2 × 4096 × 16 = 131,072 vs 16.8M (≈ 0.8%).</div></div>
+    <div class="q" data-id="r10"><div class="p">Memory for a 70B model's weights in bf16 and int4?</div><div class="a">bf16: 140 GB. int4: 35 GB. Plus KV cache and activations.</div></div>
+    <div class="q" data-id="r11"><div class="p">TTFT vs TPOT: what drives each?</div><div class="a">Time-to-first-token: prefill over the prompt, compute-bound, grows with prompt length. Time-per-output-token: decode, memory-bandwidth-bound, grows with model size and batch/KV cache.</div></div>
+    <div class="q" data-id="r12"><div class="p">"Lost in the middle": what is it and the fix?</div><div class="a">LLMs use info at the start/end of long contexts better than the middle. Retrieve fewer, better chunks (rerank), order best first, compress.</div></div>
+  </section>
+</section>
+
+<section class="chap" data-t="Cheat sheet">
+  <div class="kicker">10 · One screen to revise</div>
+  <h2>Cheat sheet</h2>
+  <table>
+    <tr><th>Need</th><th>Lever</th></tr>
+    <tr><td>Fresh / private / citable facts</td><td>RAG</td></tr>
+    <tr><td>Format, tone, tool use, domain language</td><td>Fine-tune (LoRA)</td></tr>
+    <tr><td>Cheap, fast, high volume, narrow task</td><td>Distil / fine-tune a small model</td></tr>
+    <tr><td>Quick iteration, unknown requirements</td><td>Prompting + eval set</td></tr>
+  </table>
+  <p class="small muted" style="margin-top:12px">Chunks 300–800 tokens, 10–20% overlap · hybrid BM25 + dense, RRF · cross-encoder rerank 50→5 · HNSW · ACL filter in retriever · eval retrieval and generation separately · LoRA ΔW = BA, r 8–64 · QLoRA = 4-bit base + LoRA · memory = params × bytes · TTFT vs TPOT · vLLM paged KV + continuous batching.</p>
+</section>
+
+<div class="nav"><button class="btn" id="prev">← Back</button><button class="btn primary" id="next">Next →</button></div>
+</main>
+<footer class="wrap">Progress is stored only in this browser.</footer>
+<script>
+(function(){
+  const W = window.W = window.W || {};
+  W.decide = el => {
+    const Q = [['Does the answer depend on facts that change often or are private (docs, policies, user data)?','k'],
+               ['Do you need a specific output behaviour the model fails at even with good prompts (format, tone, tool-call style)?','b'],
+               ['Is it very high volume where cost / latency matter most (millions of calls a day)?','c']];
+    const A = {};
+    el.innerHTML = `<div class="q3">${Q.map((q,i)=>`<div class="row"><span>${q[0]}</span><button class="btn" data-i="${i}" data-v="1">Yes</button><button class="btn" data-i="${i}" data-v="0">No</button></div>`).join('')}</div><div class="verdict">Answer the questions.</div>`;
+    const v = el.querySelector('.verdict');
+    el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => { A[Q[b.dataset.i][1]] = b.dataset.v==='1';
+      el.querySelectorAll(`[data-i="${b.dataset.i}"]`).forEach(x=>x.classList.toggle('on', x===b));
+      const parts = [];
+      if (A.k) parts.push('<b>RAG</b> for the changing / private knowledge');
+      if (A.b) parts.push('<b>fine-tune (LoRA)</b> for the behaviour gap');
+      if (A.c) parts.push('<b>distil / fine-tune a small model</b> for cost and latency');
+      v.innerHTML = parts.length ? 'Use ' + parts.join(' + ') + '. Start with a prompt + eval set either way.' : (Object.keys(A).length===3 ? '<b>Prompting</b> (with a few examples) is enough. Build an eval set first.' : 'Answer the questions.'); });
+  };
+  W.pipe = el => {
+    const S = [
+      ['Load & clean','Pull PDFs, HTML, help articles, tickets. Strip boilerplate, fix encoding, extract tables properly (forms!). Keep source, date, product, owner, ACL.'],
+      ['Chunk','Split into 300–800-token pieces on headings/paragraphs, 10–20% overlap. See next chapter.'],
+      ['Embed','Turn each chunk into a vector with an embedding model. Same model must embed queries later. Re-embed everything if you change models.'],
+      ['Index','Store vectors in an ANN index (HNSW via FAISS, pgvector, OpenSearch…) plus a BM25 keyword index, with metadata filters.'],
+      ['Query rewrite','Clean up the user question: expand acronyms, add conversation context ("what about last year?" → full question), maybe split multi-part questions.'],
+      ['Retrieve','Hybrid: BM25 top-50 + dense top-50, merged by Reciprocal Rank Fusion, filtered by ACL/tenant and date.'],
+      ['Rerank','A cross-encoder scores each (query, chunk) pair; keep the best 3–8.'],
+      ['Generate','Prompt = instructions + numbered sources + question. Ask for citations [1][2] and to say "I don\'t know" if sources don\'t cover it.'],
+      ['Check','Faithfulness check (is every claim supported?), PII/safety filters, log everything for eval and feedback.']];
+    el.innerHTML = `<div class="small muted">Offline</div><div class="flow">${S.slice(0,4).map((s,i)=>`${i?'<span class="ar">→</span>':''}<button class="st" data-i="${i}">${s[0]}</button>`).join('')}</div>
+      <div class="small muted">Online (per question)</div><div class="flow">${S.slice(4).map((s,i)=>`${i?'<span class="ar">→</span>':''}<button class="st" data-i="${i+4}">${s[0]}</button>`).join('')}</div><div class="panel"></div>`;
+    const p = el.querySelector('.panel');
+    const pick = i => { el.querySelectorAll('.st').forEach(b=>b.classList.toggle('on', +b.dataset.i===i)); p.innerHTML = '<b>'+S[i][0]+'.</b> '+S[i][1]; };
+    el.querySelectorAll('.st').forEach(b => b.onclick = () => pick(+b.dataset.i)); pick(0);
+  };
+  W.chunk = el => {
+    const text = 'Estimated tax is paid four times a year. The first payment for the year is due on April 15. Later payments are due on June 15, September 15 and January 15 of the next year. If you are self-employed you usually must pay estimated tax. Employees normally have tax withheld by their employer instead. Penalties apply if you pay too little during the year. You can pay online, by phone or by mail using Form 1040-ES vouchers.';
+    const words = text.split(' ');
+    el.innerHTML = `<div class="ctl"><label>Chunk size (words)<input type="range" min="6" max="80" value="20" data-k="s"><output></output></label><label>Overlap (words)<input type="range" min="0" max="10" value="3" data-k="o"><output></output></label></div><div class="doc"></div><div class="stat"></div>`;
+    const s = el.querySelector('[data-k=s]'), o = el.querySelector('[data-k=o]'), doc = el.querySelector('.doc'), st = el.querySelector('.stat');
+    const cols = ['rgba(138,180,255,.25)','rgba(242,166,94,.25)','rgba(108,197,138,.25)','rgba(176,123,214,.28)','rgba(232,200,106,.25)'];
+    function draw(){ const S = +s.value, O = Math.min(+o.value, S-1); s.nextElementSibling.textContent = S; o.nextElementSibling.textContent = O;
+      const owner = words.map(()=>[]); let start = 0, n = 0;
+      while (start < words.length) { for (let i=start;i<Math.min(words.length,start+S);i++) owner[i].push(n); n++; if (start+S >= words.length) break; start += S-O; }
+      doc.innerHTML = words.map((w,i)=>`<span style="background:${cols[owner[i][0]%5]};${owner[i].length>1?'outline:1px dashed #e7e9ee':''}">${w}</span>`).join(' ');
+      const ans = words.findIndex(w=>w.startsWith('June')), qs = words.findIndex(w=>w==='four');
+      const whole = owner[ans].some(c=>owner[qs].includes(c));
+      st.innerHTML = `${n} chunks · dashed = in two chunks (overlap) · ${S<12?'<span style="color:var(--bad)">too small: "Later payments are due…" loses what "payments" are</span>':S>55?'<span style="color:var(--warn)">too large: most of the chunk is unrelated (penalties, how to pay) → weaker match, wasted tokens</span>':whole?'<span style="color:var(--good)">good: the dates and "estimated tax" sit in one chunk</span>':'<span style="color:var(--warn)">ok, but the answer is split across chunks: try more overlap</span>'}`; }
+    s.oninput = o.oninput = draw; draw();
+  };
+  W.hybrid = el => {
+    const D = [
+      ['Form 1040-ES: payment vouchers and worksheet', 1, 4, 2],
+      ['Quarterly estimated tax: who pays and when (April, June, Sept, Jan)', 3, 1, 1],
+      ['How to pay your taxes online with Direct Pay', 4, 3, 3],
+      ['Form 1040: annual return instructions', 2, 6, 9],
+      ['Self-employment tax: paying through the year', 7, 2, 4],
+      ['Three-month free trial terms', 5, 5, 10]];
+    el.innerHTML = `<div class="ctl2"><div class="tog"><button data-m="b">BM25 only</button><button data-m="d">Dense only</button><button class="on" data-m="h">Hybrid (RRF)</button><button data-m="r">Hybrid + rerank</button></div></div><div class="res"></div><div class="stat"></div>`;
+    const res = el.querySelector('.res'), st = el.querySelector('.stat'); let m = 'h';
+    function draw(){ let rows = D.map(d=>({t:d[0], b:d[1], d:d[2], rr:d[3], rrf: 1/(60+d[1]) + 1/(60+d[2])}));
+      const key = {b: r=>r.b, d: r=>r.d, h: r=>-r.rrf, r: r=>r.rr}[m]; rows.sort((a,b)=>key(a)-key(b));
+      res.innerHTML = `<div class="r h"><span>#</span><span>chunk</span><span>BM25 rank</span><span>dense rank</span><span>RRF</span></div>` +
+        rows.map((r,i)=>`<div class="r ${i<2?'top':''}"><span class="mono">${i+1}</span><span>${r.t}</span><b>${r.b}</b><b>${r.d}</b><b>${(r.rrf*1000).toFixed(1)}</b></div>`).join('');
+      st.innerHTML = {b:'Keyword match on "1040-ES" wins; misses the meaning "every three months" → the key "Quarterly" doc is 3rd, and "1040" and "three-month trial" sneak in.',
+        d:'Meaning match finds "quarterly" and "through the year", but the exact form 1040-ES drops to 4th, below generic payment pages.',
+        h:'RRF rewards chunks ranked well by both → the two right chunks rise to the top.',
+        r:'The cross-encoder reads query + chunk together and puts the most complete answer first.'}[m]; }
+    el.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { m = b.dataset.m; el.querySelectorAll('[data-m]').forEach(x=>x.classList.toggle('on', x===b)); draw(); });
+    draw();
+  };
+  W.lora = el => {
+    el.innerHTML = `<div class="ctl"><label>Hidden size d<select><option>2048</option><option selected>4096</option><option>8192</option></select><span></span></label><label>Rank r<input type="range" min="0" max="7" value="3"><output></output></label></div><div class="mem"></div><div class="stat"></div>`;
+    const sel = el.querySelector('select'), r = el.querySelector('input'), o = el.querySelector('output'), m = el.querySelector('.mem'), st = el.querySelector('.stat');
+    const R = [1,2,4,8,16,32,64,128];
+    function draw(){ const d = +sel.value, k = R[r.value], full = d*d, lo = 2*d*k; o.textContent = k;
+      m.innerHTML = `<div class="r"><span>Full matrix</span><span class="t"><i style="width:100%;background:var(--bad)"></i></span><b>${(full/1e6).toFixed(1)}M</b></div>
+        <div class="r"><span>LoRA B·A</span><span class="t"><i style="width:${Math.max(.6,lo/full*100)}%;background:var(--good)"></i></span><b>${lo>=1e6?(lo/1e6).toFixed(2)+'M':(lo/1e3).toFixed(0)+'k'}</b></div>`;
+      st.innerHTML = `2 × ${d} × ${k} = ${lo.toLocaleString()} trainable → <b>${(lo/full*100).toFixed(2)}%</b> of the matrix · ${k<4?'very small: may underfit complex tasks':k>64?'large: approaching full fine-tune cost':'typical range'}`; }
+    sel.onchange = r.oninput = draw; draw();
+  };
+  W.mem = el => {
+    el.innerHTML = `<div class="ctl"><label>Model size<input type="range" min="0" max="4" value="1" data-k="n"><output></output></label></div><div class="mem"></div><div class="stat"></div>`;
+    const N = [1, 8, 13, 70, 405], n = el.querySelector('[data-k=n]'), m = el.querySelector('.mem'), st = el.querySelector('.stat');
+    const P = [['fp32',4,'var(--bad)'],['bf16',2,'var(--warn)'],['int8',1,'var(--accent)'],['int4',.5,'var(--good)']];
+    function draw(){ const p = N[n.value]; n.nextElementSibling.textContent = p+'B'; const max = p*4;
+      m.innerHTML = P.map(([name,b,c])=>`<div class="r"><span>${name}</span><span class="t"><i style="width:${p*b/max*100}%;background:${c}"></i></span><b>${(p*b).toFixed(p*b<10?1:0)} GB</b></div>`).join('');
+      const g = p*2; st.innerHTML = `bf16 needs ${g.toFixed(0)} GB for weights alone → ${g<=20?'fits one 24 GB GPU':g<=75?'one 80 GB GPU':'several 80 GB GPUs (tensor parallel)'} · int4: ${(p*.5).toFixed(1)} GB`; }
+    n.oninput = draw; draw();
+  };
+})();
+</script>
+<script src="../assets/chapters.js"></script>
+</body>
+</html>

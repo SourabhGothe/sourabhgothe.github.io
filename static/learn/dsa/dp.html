@@ -1,0 +1,267 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Dynamic programming</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/chapters.css">
+<script src="../assets/learn.js"></script>
+<style>
+  svg.tree{width:100%;height:auto;display:block;background:var(--surface-2);border-radius:12px}
+  .stat{font-family:var(--mono);margin-top:8px}
+  .tbl{display:grid;gap:3px;margin:8px 0;max-width:460px}
+  .tbl div{aspect-ratio:1.4;border-radius:6px;display:grid;place-items:center;font-family:var(--mono);font-size:.85rem;background:#17202e;color:#3c4a60;transition:background .2s}
+  .tbl .done{background:#24324a;color:var(--text)}
+  .tbl .cur{background:var(--accent);color:var(--accent-ink);font-weight:700}
+  .tbl .dep{background:var(--warn);color:#111}
+  .tbl .blk{background:#3b1f22;color:var(--bad)}
+  .arr{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+  .arr div{min-width:44px;padding:6px 4px;border-radius:8px;text-align:center;font-family:var(--mono);background:var(--surface-2);border:1px solid var(--line)}
+  .arr small{display:block;color:var(--faint);font-size:.7rem}
+  .arr .cur{border-color:var(--accent);background:#22314d}
+  .arr .dep{border-color:var(--warn)}
+  .steps4{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}
+  @media(max-width:560px){.steps4{grid-template-columns:1fr 1fr}}
+  .steps4 button{font:inherit;font-size:.85rem;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
+  .steps4 button.on{border-color:var(--accent);color:var(--text);background:var(--surface-2)}
+</style>
+</head>
+<body data-topic="dp">
+<header class="top"><div class="wrap"><a class="brand" href="../">Learn<span>.</span></a><span class="crumbs">/ DSA / Dynamic programming</span><span class="sp"></span>
+  <div class="tog" role="group" aria-label="View"><button class="on" data-view="step">One at a time</button><button data-view="all">Whole page</button></div></div></header>
+<main class="wrap">
+<h1 style="margin-top:22px">Dynamic programming</h1>
+<p class="lede">Recursion that writes its answers down. One recipe, eight shapes.</p>
+<nav class="steps" id="steps"></nav>
+
+<section class="chap" data-t="The idea">
+  <div class="kicker">1 · The one idea</div>
+  <h2>Don't solve the same thing twice</h2>
+  <div class="eli5">What is 1+1+1+1+1+1+1+1? <i>(you count: 8)</i><br>Now add one more +1. What is it? <i>(9, instantly)</i><br>You didn't recount. You <b>remembered</b> the 8 and added 1. That's all DP is: a big problem is built from smaller problems, the same small problems come up again and again, so you <b>write each answer down once</b> and reuse it.</div>
+  <div class="lock"><p>DP works when a problem has <b>(1) overlapping sub-problems</b> (the same small question is asked many times) and <b>(2) optimal substructure</b> (the best answer is built from best answers to smaller questions).</p></div>
+  <div class="pat">
+    <div><b>Smells like DP</b><small>"number of ways", "minimum / maximum cost", "can you reach / is it possible", "longest / shortest …" and choices at each step.</small></div>
+    <div><b>Not DP</b><small>"list all combinations" (backtracking), "shortest steps on a grid with free moves" (BFS), "greedy choice always safe" (greedy).</small></div>
+  </div>
+</section>
+
+<section class="chap" data-t="Why it's slow">
+  <div class="kicker">2 · See the waste</div>
+  <h2>The recursion tree</h2>
+  <div class="eli5">Example (not on your list): <b>Tribonacci</b>. T(n) = T(n−1) + T(n−2) + T(n−3), with T(0)=0, T(1)=1, T(2)=1. Written as plain recursion, it asks for the same T(k) over and over.</div>
+  <div class="try"><p class="hint"><b>Pick n, then toggle memo.</b> Red nodes are repeated work.</p><div data-w="tree"></div></div>
+  <div class="lock"><p>Plain recursion: about <b>O(3ⁿ)</b> calls. With a memo: each T(k) computed <b>once</b> → <b>O(n)</b>. That jump is the whole point of DP.</p></div>
+</section>
+
+<section class="chap" data-t="4 steps">
+  <div class="kicker">3 · The method</div>
+  <h2>Recursion → memo → table → two variables</h2>
+  <div class="try"><p class="hint"><b>Tap each step</b> to see the same Tribonacci written four ways.</p><div data-w="four"></div></div>
+  <div class="lock"><p>In an interview: <b>say the recurrence first</b>, write top-down memo if unsure (it's the recursion plus 2 lines), then offer bottom-up and the space optimisation as follow-ups. That shows you understand the trade-offs.</p></div>
+  <details class="grown"><summary>Top-down vs bottom-up</summary>
+    <p><b>Top-down (memo):</b> easiest to derive, only computes the states it needs, but uses recursion (stack depth = n; deep inputs can overflow).</p>
+    <p><b>Bottom-up (table):</b> no recursion, usually faster, and you can then drop old rows to save memory. You must know the fill order.</p>
+  </details>
+</section>
+
+<section class="chap" data-t="The recipe">
+  <div class="kicker">4 · Five questions, every time</div>
+  <h2>The DP recipe</h2>
+  <div class="pat">
+    <div><b>1 · State</b><small>What does dp[i] (or dp[i][j]) <i>mean</i>, in words? "The answer for the first i items" / "for the cell (i, j)". This is the hard part.</small></div>
+    <div><b>2 · Transition</b><small>How is dp[i] built from smaller states? Usually: look at the last choice you made.</small></div>
+    <div><b>3 · Base cases</b><small>The smallest states you know directly (empty, 0, first row/column).</small></div>
+    <div><b>4 · Order</b><small>Fill so every state's dependencies are ready (left→right, top→bottom, or short→long).</small></div>
+    <div><b>5 · Answer</b><small>Which cell holds the final answer? dp[n]? max over all? dp[R−1][C−1]?</small></div>
+  </div>
+  <div class="try"><p class="hint">Example (not on your list): <b>count paths</b> from top-left to bottom-right moving only right/down, red cells blocked. State: dp[r][c] = ways to reach (r, c). <b>Press Step.</b> Yellow = the two cells it adds up.</p><div data-w="table"></div></div>
+  <div class="lock"><p>Say the five out loud before coding: <b>"State is…, transition is…, base is…, I fill …, answer is …"</b>. Interviewers grade this more than the code.</p></div>
+</section>
+
+<section class="chap" data-t="8 shapes">
+  <div class="kicker">5 · Recognise the shape</div>
+  <h2>Eight DP shapes Intuit asks</h2>
+  <div class="pat">
+    <div><b>1D: a few steps back</b><small>dp[i] uses dp[i−1], dp[i−2]… "ways to reach step i", "best total up to house i". <i>70, 198</i></small></div>
+    <div><b>Unbounded choices</b><small>dp[amount] tries every coin/item; items reusable. <i>322</i></small></div>
+    <div><b>String split</b><small>dp[i] = can the first i chars be split? Try every last word ending at i. <i>139</i></small></div>
+    <div><b>Subsequence</b><small>dp[i] = best ending at i, look at all j &lt; i. <i>300</i></small></div>
+    <div><b>Grid DP</b><small>Only right/down moves. dp[r][c] from neighbour cells. Sometimes fill backwards from the end. <i>174, 3148</i></small></div>
+    <div><b>Interval / palindrome</b><small>dp[i][j] for substring i..j, built from shorter intervals. <i>647</i></small></div>
+    <div><b>Counting with patterns</b><small>State = the pattern of the previous row/column; count transitions. <i>1411</i></small></div>
+    <div><b>Data-stream / greedy-looking</b><small>Often not DP: heaps or two passes. <i>295 (heap), 135 (two passes)</i></small></div>
+  </div>
+  <div class="try"><p class="hint"><b>Which shape?</b></p><div data-w="picker"></div></div>
+</section>
+
+<section class="chap" data-t="Saving memory">
+  <div class="kicker">6 · Follow-ups</div>
+  <h2>Space optimisation and scale</h2>
+  <div class="try"><p class="hint">If dp[i] needs only the last k values, you keep a rolling window. <b>Press Step.</b></p><div data-w="roll"></div></div>
+  <div class="trap2"><b>"n is 10⁹."</b> O(n) is too slow → look for a matrix-power recurrence (O(log n)) or a closed form. Say it even if you don't code it.</div>
+  <div class="trap2"><b>"Top-down crashed on big input."</b> Recursion depth = n → stack overflow. Switch to bottom-up.</div>
+  <div class="trap2"><b>"The 2D table doesn't fit in memory."</b> Keep only the previous row: O(C) instead of O(R·C).</div>
+  <div class="lock"><p>Always state: <b>time = (number of states) × (work per state)</b>; space = number of states kept.</p></div>
+</section>
+
+<section class="chap" data-t="Quiz">
+  <div class="kicker">7 · Test yourself</div>
+  <h2>Recall check</h2>
+  <section class="quiz" data-topic="dp">
+    <div class="q" data-id="d1"><div class="p">Two properties a problem needs for DP?</div><div class="a">Overlapping sub-problems and optimal substructure.</div></div>
+    <div class="q" data-id="d2"><div class="p">The five recipe questions?</div><div class="a">State (meaning in words), transition, base cases, fill order, where the answer is.</div></div>
+    <div class="q" data-id="d3"><div class="p">How do you get the time complexity of a DP?</div><div class="a">Number of states × work per state.</div></div>
+    <div class="q" data-id="d4"><div class="p">Turn a recursion into top-down DP: what 2 lines do you add?</div><div class="a">At the start: if memo has this state, return it. Before returning: store the result in memo.</div></div>
+    <div class="q" data-id="d5"><div class="p">When is top-down risky?</div><div class="a">Deep recursion (n ≈ 10⁵+) → stack overflow. Use bottom-up.</div></div>
+    <div class="q" data-id="d6"><div class="p">dp[i] only needs dp[i−1] and dp[i−2]. Space?</div><div class="a">O(1): keep two variables and roll them.</div></div>
+    <div class="q" data-id="d7"><div class="p">Grid DP only needs the row above. Space?</div><div class="a">O(C) with one row (or two).</div></div>
+    <div class="q" data-id="d8"><div class="p">"Minimum steps on a grid moving in 4 directions": DP or BFS?</div><div class="a">BFS: moves go in all directions, so there's no fixed fill order. DP fits when moves are one-directional (right/down).</div></div>
+    <div class="q" data-id="d9"><div class="p">Signal words that suggest DP?</div><div class="a">Number of ways, min/max cost, is it possible, longest/shortest subsequence, with a choice at each step.</div></div>
+    <div class="q" data-id="d10"><div class="p">Why do some grid DPs fill from the bottom-right backwards?</div><div class="a">When the state is "what do I need from here to the end" (e.g. minimum health needed), the future decides the present, so you compute from the goal back to the start.</div></div>
+  </section>
+</section>
+
+<section class="chap" data-t="Cheat sheet">
+  <div class="kicker">8 · One screen to revise</div>
+  <h2>Cheat sheet</h2>
+  <pre class="code"><span class="c">// top-down template</span>
+<span class="k">unordered_map</span>&lt;<span class="k">int</span>,<span class="k">long long</span>&gt; memo;          <span class="c">// or vector&lt;long long&gt; memo(n+1, -1)</span>
+<span class="k">long long</span> f(<span class="k">int</span> i) {
+  <span class="k">if</span> (base case) <span class="k">return</span> ...;
+  <span class="k">if</span> (memo.count(i)) <span class="k">return</span> memo[i];
+  <span class="k">long long</span> best = combine(f(smaller states));
+  <span class="k">return</span> memo[i] = best;
+}
+
+<span class="c">// bottom-up template</span>
+<span class="k">vector</span>&lt;<span class="k">long long</span>&gt; dp(n+1);
+dp[base] = ...;
+<span class="k">for</span> (<span class="k">int</span> i = first; i &lt;= n; i++) dp[i] = combine(dp[smaller]);
+<span class="k">return</span> dp[n];</pre>
+  <table><tr><th>Shape</th><th>State</th><th>Intuit</th></tr>
+  <tr><td>1D few steps back</td><td>dp[i]</td><td>70, 198</td></tr>
+  <tr><td>Unbounded choices</td><td>dp[amount]</td><td>322</td></tr>
+  <tr><td>String split</td><td>dp[i] prefix</td><td>139</td></tr>
+  <tr><td>Subsequence</td><td>dp[i] ending at i</td><td>300</td></tr>
+  <tr><td>Grid</td><td>dp[r][c]</td><td>174, 3148</td></tr>
+  <tr><td>Interval</td><td>dp[i][j]</td><td>647</td></tr>
+  <tr><td>Pattern counting</td><td>dp[row][pattern]</td><td>1411</td></tr></table>
+</section>
+
+<div class="nav"><button class="btn" id="prev">← Back</button><button class="btn primary" id="next">Next →</button></div>
+</main>
+<footer class="wrap">Progress is stored only in this browser.</footer>
+<script>
+(function(){
+  const W = window.W = window.W || {};
+  W.tree = el => {
+    el.innerHTML = `<div class="ctl2"><label class="muted small">n <select><option selected>4</option><option>5</option><option>6</option></select></label><button class="btn">Memo: OFF</button></div><svg class="tree"></svg><div class="stat"></div>`;
+    const sel = el.querySelector('select'), btn = el.querySelector('button'), svg = el.querySelector('svg'), st = el.querySelector('.stat');
+    let memo = false;
+    function draw(){
+      const n = +sel.value, nodes = [], edges = [], seen = new Set(); let calls = 0;
+      function rec(k, depth, x0, x1, parent){
+        calls++; const x = (x0+x1)/2, y = 22 + depth*52, id = nodes.length;
+        const rep = seen.has(k); nodes.push({k, x, y, rep}); if (parent!=null) edges.push([parent, id]);
+        if (memo && rep) { nodes[id].memo = true; return; }
+        seen.add(k);
+        if (k <= 2) return;
+        const w = (x1-x0)/3;
+        for (let j=1;j<=3;j++) rec(k-j, depth+1, x0+(j-1)*w, x0+j*w, id);
+      }
+      rec(n, 0, 0, 400, null);
+      const H = 22 + (Math.max(...nodes.map(d=>d.y))) + 10;
+      svg.setAttribute('viewBox', `0 0 400 ${H}`);
+      const r = n>=6 ? 6 : n===5 ? 9 : 12;
+      svg.innerHTML = edges.map(([a,b])=>`<line x1="${nodes[a].x}" y1="${nodes[a].y}" x2="${nodes[b].x}" y2="${nodes[b].y}" stroke="#2a2f3a"/>`).join('') +
+        nodes.map(d=>`<circle cx="${d.x}" cy="${d.y}" r="${r}" fill="${d.memo?'#6cc58a':d.rep?'#ec7b72':'#8ab4ff'}"/>${n<6?`<text x="${d.x}" y="${d.y+4}" text-anchor="middle" font-size="${n===5?9:11}" fill="#0e1015" font-family="monospace">${d.k}</text>`:''}`).join('');
+      btn.textContent = 'Memo: ' + (memo?'ON':'OFF');
+      st.innerHTML = `function calls: <b>${calls}</b> · ${memo?'<span style="color:var(--good)">green = answered from memo, no further calls</span>':'<span style="color:var(--bad)">red = already computed elsewhere (wasted)</span>'}`;
+    }
+    sel.onchange = draw; btn.onclick = () => { memo = !memo; draw(); }; draw();
+  };
+  W.four = el => {
+    const V = [
+      ['1 · Recursion', `<span class="k">int</span> T(<span class="k">int</span> n) {
+  <span class="k">if</span> (n == 0) <span class="k">return</span> 0;
+  <span class="k">if</span> (n &lt;= 2) <span class="k">return</span> 1;
+  <span class="k">return</span> T(n-1) + T(n-2) + T(n-3);
+}                                   <span class="c">// O(3^n) time</span>`],
+      ['2 · Memo (top-down)', `<span class="k">vector</span>&lt;<span class="k">int</span>&gt; memo(n+1, -1);
+<span class="k">int</span> T(<span class="k">int</span> n) {
+  <span class="k">if</span> (n == 0) <span class="k">return</span> 0;
+  <span class="k">if</span> (n &lt;= 2) <span class="k">return</span> 1;
+  <span class="h"><span class="k">if</span> (memo[n] != -1) <span class="k">return</span> memo[n];</span>
+  <span class="h"><span class="k">return</span> memo[n] =</span> T(n-1) + T(n-2) + T(n-3);
+}                                   <span class="c">// O(n) time, O(n) space + stack</span>`],
+      ['3 · Table (bottom-up)', `<span class="k">vector</span>&lt;<span class="k">int</span>&gt; dp(n+3);
+dp[0] = 0; dp[1] = 1; dp[2] = 1;
+<span class="k">for</span> (<span class="k">int</span> i = 3; i &lt;= n; i++)
+  dp[i] = dp[i-1] + dp[i-2] + dp[i-3];
+<span class="k">return</span> dp[n];                       <span class="c">// O(n) time, O(n) space, no recursion</span>`],
+      ['4 · Rolling vars', `<span class="k">if</span> (n == 0) <span class="k">return</span> 0;
+<span class="k">int</span> a = 0, b = 1, c = 1;            <span class="c">// T(i-3), T(i-2), T(i-1)</span>
+<span class="k">for</span> (<span class="k">int</span> i = 3; i &lt;= n; i++) {
+  <span class="k">int</span> d = a + b + c; a = b; b = c; c = d;
+}
+<span class="k">return</span> c;                           <span class="c">// O(n) time, O(1) space</span>`]];
+    el.innerHTML = `<div class="steps4">${V.map((v,i)=>`<button data-i="${i}">${v[0]}</button>`).join('')}</div><pre class="code"></pre>`;
+    const pre = el.querySelector('pre');
+    const pick = i => { el.querySelectorAll('[data-i]').forEach((b,j)=>b.classList.toggle('on', j===i)); pre.innerHTML = V[i][1]; };
+    el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => pick(+b.dataset.i)); pick(0);
+  };
+  W.table = el => {
+    const R = 4, C = 5, BL = new Set(['1,1','2,3']);
+    el.innerHTML = `<div class="ctl2"><button class="btn" data-a="step">Step</button><button class="btn" data-a="all">Fill all</button><button class="btn" data-a="reset">Reset</button></div>`;
+    const g = document.createElement('div'); g.className = 'tbl'; g.style.gridTemplateColumns = `repeat(${C},1fr)`; el.appendChild(g);
+    const st = document.createElement('div'); st.className = 'stat'; el.appendChild(st);
+    const cells = []; for (let i=0;i<R*C;i++){ const d = document.createElement('div'); g.appendChild(d); cells.push(d); }
+    let dp, idx;
+    function reset(){ dp = Array.from({length:R}, ()=>Array(C).fill(null)); idx = 0; draw(-1,[]); st.innerHTML = 'dp[r][c] = ways to reach (r, c). Blocked cell = 0. Start (0,0) = 1.'; }
+    function step(){ if (idx >= R*C) return false; const r = Math.floor(idx/C), c = idx%C; let deps = [], txt;
+      if (BL.has(r+','+c)) { dp[r][c] = 0; txt = `(${r},${c}) is blocked → 0`; }
+      else if (r===0 && c===0) { dp[r][c] = 1; txt = 'base: start = 1 way'; }
+      else { const up = r>0 ? dp[r-1][c] : 0, lf = c>0 ? dp[r][c-1] : 0; if (r>0) deps.push([r-1,c]); if (c>0) deps.push([r,c-1]);
+        dp[r][c] = up + lf; txt = `dp[${r}][${c}] = from above ${up} + from left ${lf} = <b>${up+lf}</b>`; }
+      idx++; draw(r*C+c, deps); st.innerHTML = txt + (idx===R*C ? ` · answer dp[${R-1}][${C-1}] = <b>${dp[R-1][C-1]}</b>` : ''); return true; }
+    function draw(cur, deps){ cells.forEach((d,i)=>{ const r = Math.floor(i/C), c = i%C, v = dp[r][c];
+      d.className = BL.has(r+','+c) ? 'blk' : i===cur ? 'cur' : deps.some(([a,b])=>a===r&&b===c) ? 'dep' : v!=null ? 'done' : '';
+      d.textContent = BL.has(r+','+c) && v==null ? '✕' : v ?? ''; }); }
+    el.querySelector('[data-a=step]').onclick = step;
+    el.querySelector('[data-a=all]').onclick = () => { while (step()); };
+    el.querySelector('[data-a=reset]').onclick = reset; reset();
+  };
+  W.roll = el => {
+    const n = 9; el.innerHTML = `<div class="ctl2"><button class="btn" data-a="step">Step</button><button class="btn" data-a="reset">Reset</button></div><div class="arr"></div><div class="stat"></div>`;
+    const ar = el.querySelector('.arr'), st = el.querySelector('.stat'); let T, i;
+    function reset(){ T = [0,1,1]; i = 2; draw(); }
+    function draw(){ ar.innerHTML = T.map((v,k)=>`<div class="${k===i?'cur':k>=i-3&&k<i?'dep':''}" style="${k<i-3?'opacity:.3':''}">${v}<small>T(${k})</small></div>`).join('');
+      st.innerHTML = i>2 ? `T(${i}) = T(${i-1}) + T(${i-2}) + T(${i-3}). Faded cells are never needed again → keep only <b>3 variables</b>.` : 'Base: T(0), T(1), T(2).'; }
+    el.querySelector('[data-a=step]').onclick = () => { if (i >= n) return; i++; T.push(T[i-1]+T[i-2]+T[i-3]); draw(); };
+    el.querySelector('[data-a=reset]').onclick = reset; reset();
+  };
+  W.picker = el => {
+    const P = ['1D few steps back','Unbounded choices','String split','Subsequence','Grid','Interval'];
+    const Q = [
+      ['Fewest bills to pay exactly ₹N, each denomination usable any number of times.',1],
+      ['Can this sentence (no spaces) be split into dictionary words?',2],
+      ['Count palindromic substrings of a string.',5],
+      ['Longest chain of increasing numbers you can pick in order from a list.',3],
+      ['A knight moves only right or down through rooms, needing enough health at the start.',4],
+      ['Max money from houses in a row where you can\'t take two neighbours.',0],
+      ['Number of ways to tile a 2×n board with dominoes.',0]];
+    let i = 0, score = 0; const box = document.createElement('div'); el.appendChild(box);
+    function show(){ if (i>=Q.length){ box.innerHTML = `<div class="panel">Score <b>${score} / ${Q.length}</b>. <button class="btn" id="again">Again</button></div>`; box.querySelector('#again').onclick = () => { i=0; score=0; show(); }; return; }
+      box.innerHTML = `<div class="panel"><div class="small muted">${i+1} / ${Q.length}</div><div style="margin:4px 0 6px">${Q[i][0]}</div><div class="picker">${P.map((p,j)=>`<button class="btn" data-j="${j}">${p}</button>`).join('')}</div></div>`;
+      box.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { const j = +b.dataset.j, ok = j===Q[i][1]; if (ok) score++;
+        b.classList.add(ok?'right':'wrong'); box.querySelector(`[data-j="${Q[i][1]}"]`).classList.add('right');
+        box.querySelectorAll('[data-j]').forEach(x=>x.disabled=true); setTimeout(()=>{ i++; show(); }, ok?600:1600); }); }
+    show();
+  };
+})();
+</script>
+<script src="../assets/chapters.js"></script>
+</body>
+</html>
