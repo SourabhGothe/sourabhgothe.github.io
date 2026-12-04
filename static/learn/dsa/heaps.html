@@ -86,7 +86,7 @@ mn.push(5); mn.top(); mn.pop(); mn.size(); mn.empty();   <span class="c">// pop(
   <div class="pat">
     <div><b>K-way merge</b><small>Merge k sorted lists/files: heap holds the current head of each list. Pop smallest, push its successor. O(N log k). (Log files from k servers.)</small></div>
     <div><b>Scheduling / rooms</b><small>Sort by start; min-heap of end times. If the earliest end ≤ new start, reuse that room. Heap size = rooms needed.</small></div>
-    <div><b>Dijkstra / best-first</b><small>Heap of (cost, node). You used this idea in 2812 (safest path): always expand the best-so-far cell.</small></div>
+    <div><b>Dijkstra / best-first</b><small>Heap of (cost, node): always expand the cheapest node reached so far. Weighted shortest paths, network delay.</small></div>
     <div><b>Lazy deletion</b><small>Heaps can't delete an arbitrary item. Mark it as dead in a hash map and skip it when it reaches the top.</small></div>
   </div>
 </section>
