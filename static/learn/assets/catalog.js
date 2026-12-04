@@ -23,9 +23,7 @@ window.LEARN_CATALOG = [
     {id:'online', title:'Online evaluation & experiments', status:'soon', tags:['a/b','guardrails','novelty']},
   ]},
   { id:'dl', title:'Deep learning', icon:'⧉', blurb:'From backprop to transformers.', topics:[
-    {id:'backprop', title:'Backprop & optimisers', status:'soon', tags:['adam','momentum','init']},
-    {id:'normreg', title:'Normalisation & dropout', status:'soon', tags:['batchnorm','layernorm']},
-    {id:'cnnrnn', title:'CNNs & RNNs', status:'soon', tags:['convolution','lstm']},
+    {id:'dl', title:'Training nets: backprop, optimisers, init, norm, dropout, CNN, bandits', status:'ready', href:'ml/deep-learning.html', q:12, tags:['adam','adamw','momentum','warmup','he init','batchnorm','layernorm','dropout','convolution','lstm','vanishing gradients','bandit','rl']},
     {id:'transformers', title:'Transformers & attention', status:'soon', tags:['self-attention','positional','kv cache']},
     {id:'embeddings', title:'Embeddings & similarity', status:'soon', tags:['cosine','contrastive','ann']},
   ]},

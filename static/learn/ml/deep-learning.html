@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Training neural nets</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/chapters.css">
+<script src="../assets/learn.js"></script>
+<style>
+  canvas.cv{width:100%;max-width:520px;height:auto;display:block;background:var(--surface-2);border-radius:12px}
+  .stat{font-family:var(--mono);margin-top:8px;min-height:1.4em;font-size:.9rem}
+  .leg{display:flex;gap:12px;flex-wrap:wrap;font-size:.85rem;margin:6px 0}
+  .leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:4px;vertical-align:-1px}
+  .bars{display:flex;gap:4px;align-items:flex-end;height:120px;margin:10px 0;background:var(--surface-2);border-radius:10px;padding:8px}
+  .bars div{flex:1;background:var(--accent);border-radius:4px 4px 0 0;min-height:2px;transition:height .25s}
+  .bars div.dead{background:var(--bad)}
+  .grid8{display:grid;grid-template-columns:repeat(8,1fr);gap:4px;max-width:360px;margin:8px 0}
+  .grid8 div{aspect-ratio:1;border-radius:50%;background:var(--accent);transition:opacity .2s}
+  .grid8 div.off{opacity:.12}
+  label.rng{display:flex;gap:8px;align-items:center;font-size:.9rem;margin:6px 0;flex-wrap:wrap}
+  label.rng input{flex:1;min-width:140px}
+</style>
+</head>
+<body data-topic="dl">
+<header class="top"><div class="wrap"><a class="brand" href="../">Learn<span>.</span></a><span class="crumbs">/ Deep learning / Training</span><span class="sp"></span>
+  <div class="tog" role="group" aria-label="View"><button class="on" data-view="step">One at a time</button><button data-view="all">Whole page</button></div></div></header>
+<main class="wrap">
+<h1 style="margin-top:22px">Training neural nets</h1>
+<p class="lede">Pack 5, made visual: backprop, optimisers, init, normalisation, dropout, CNN shapes, bandits.</p>
+<nav class="steps" id="steps"></nav>
+
+<section class="chap" data-t="Backprop">
+  <div class="kicker">1 · Backprop</div>
+  <h2>Blame flows backwards</h2>
+  <div class="eli5">A relay team loses by 2 seconds. How much is each runner to blame? The last runner's share is direct. The earlier runners' share = their effect on the next runner × that runner's share. You compute blame <b>from the finish line backwards</b>, multiplying as you go. That product is the chain rule.</div>
+  <div class="try"><p class="hint">A 10-layer net. Each layer multiplies the gradient by its local slope. <b>Pick the activation</b> and see how much gradient reaches each layer (layer 1 on the left).</p><div data-w="vanish"></div></div>
+  <div class="lock"><p>Gradient at layer 1 = product of 10 local slopes. Sigmoid's slope is at most 0.25 → 0.25¹⁰ ≈ 10⁻⁶: <b>vanishing</b>. ReLU's slope is 1 when active; residual connections add a "+1" path so the product can't collapse.</p></div>
+</section>
+
+<section class="chap" data-t="Optimisers">
+  <div class="kicker">2 · Optimisers</div>
+  <h2>Race down a narrow valley</h2>
+  <div class="eli5">The loss surface here is a long narrow valley (steep sides, gentle floor), like real nets. Plain SGD bounces across the steep sides, then <b>crawls</b> along the flat floor (its step there is tiny). <b>Momentum</b> overshoots at first but builds speed along the floor. <b>Adam</b> scales each direction separately, so it heads more directly toward the minimum.</div>
+  <div class="try"><p class="hint"><b>Press Run.</b> Then raise the learning rate and run again: watch SGD blow up first.</p><div data-w="race"></div></div>
+  <div class="pat">
+    <div><b>SGD</b><small>w −= η·g. Simple; generalises well on CNNs; needs a good LR schedule.</small></div>
+    <div><b>Momentum</b><small>v = βv + g; w −= ηv. Damps zig-zag, speeds up along consistent directions.</small></div>
+    <div><b>Adam / AdamW</b><small>m (mean of g) / √v (RMS of g), bias-corrected. AdamW decays weights directly. Default for transformers. Costs 2 extra floats per weight.</small></div>
+  </div>
+  <div class="trap2"><b>Warmup:</b> Adam's v starts from a few noisy steps; big early updates can blow up. Ramp the LR over the first ~1–5% of steps, then decay (cosine).</div>
+</section>
+
+<section class="chap" data-t="Init">
+  <div class="kicker">3 · Initialisation</div>
+  <h2>Keep the signal the same size through layers</h2>
+  <div class="try"><p class="hint">A 10-layer ReLU net, 256 units each. <b>Pick an init</b>: bars = the spread (std) of activations at each layer.</p><div data-w="init"></div></div>
+  <div class="lock"><p><b>He init</b> (Var = 2/n_in) for ReLU: the 2 makes up for ReLU zeroing half the inputs. <b>Xavier</b> (2/(n_in+n_out)) for tanh/sigmoid. All zeros → every unit learns the same thing (symmetry), never breaks.</p></div>
+</section>
+
+<section class="chap" data-t="Normalisation">
+  <div class="kicker">4 · Normalisation</div>
+  <h2>BatchNorm vs LayerNorm: which way do you average?</h2>
+  <div class="eli5">A table: rows = examples in the batch, columns = features. <b>BatchNorm</b> normalises each <b>column</b> (one feature across the batch). <b>LayerNorm</b> normalises each <b>row</b> (all features of one example).</div>
+  <div class="try"><p class="hint"><b>Tap the buttons</b> to see which cells are averaged together.</p><div data-w="norm"></div></div>
+  <div class="pat">
+    <div><b>BatchNorm</b><small>CNNs. Uses batch stats in training, running averages at inference → mismatch; fails with tiny batches; must call eval().</small></div>
+    <div><b>LayerNorm</b><small>Transformers, RNNs. Per example, same at train and test, independent of batch size and padding.</small></div>
+    <div><b>RMSNorm</b><small>LayerNorm without subtracting the mean. Cheaper; LLaMA-style models.</small></div>
+  </div>
+</section>
+
+<section class="chap" data-t="Dropout">
+  <div class="kicker">5 · Dropout</div>
+  <h2>Train with random people missing</h2>
+  <div class="eli5">A team that practises with random members absent each day can't rely on one star. Everyone learns to be useful. On match day (inference), everyone plays.</div>
+  <div class="try"><p class="hint"><b>Training mode:</b> each step a new random set is dropped (p). <b>Inference mode:</b> nobody is dropped.</p><div data-w="dropout"></div></div>
+  <div class="lock"><p><b>Inverted dropout:</b> during training, scale kept units by 1/(1−p) so the expected sum is unchanged → inference needs no rescaling. Forgetting <code>model.eval()</code> = random, worse predictions.</p></div>
+</section>
+
+<section class="chap" data-t="CNN shapes">
+  <div class="kicker">6 · CNN arithmetic</div>
+  <h2>Output size and parameter count</h2>
+  <div class="try"><p class="hint"><b>Change the numbers.</b> Interviewers love "how many parameters?"</p><div data-w="conv"></div></div>
+  <div class="lock"><p>Output = ⌊(n + 2p − k)/s⌋ + 1. Params = k·k·C_in·C_out + C_out. A conv's params don't depend on image size: that's <b>weight sharing</b>.</p></div>
+  <details class="grown"><summary>RNN → LSTM → Transformer in 3 lines</summary>
+    <p><b>RNN:</b> h_t = f(W h_{t−1} + U x_t). Same W multiplied every step → vanishing/exploding over long sequences; sequential, so slow to train.</p>
+    <p><b>LSTM/GRU:</b> gates decide what to keep; the cell state is updated by <i>addition</i> → gradients survive longer.</p>
+    <p><b>Transformer:</b> attention links any two positions in one step and trains in parallel → won for language.</p>
+  </details>
+</section>
+
+<section class="chap" data-t="Bandits & RL">
+  <div class="kicker">7 · RL basics</div>
+  <h2>Explore or exploit?</h2>
+  <div class="eli5">Three help-article cards in QuickBooks. You don't know which gets the most clicks. Show only the current best (exploit) and you may never discover a better one; show randomly (explore) and you waste clicks. <b>ε-greedy</b>: mostly show the best, sometimes try another.</div>
+  <div class="try"><p class="hint">True click rates are hidden (A 4%, B 6%, C 5%). <b>Set ε and run 2,000 users.</b></p><div data-w="bandit"></div></div>
+  <div class="pat">
+    <div><b>Bandit</b><small>One decision, immediate reward, doesn't change the future. Most industry "RL" (offers, cards, ranking tweaks).</small></div>
+    <div><b>Full RL (MDP)</b><small>Actions change the next state; reward delayed. Q-learning, policy gradient, PPO (used in RLHF).</small></div>
+    <div><b>Offline evaluation</b><small>Log the probability you showed each option (propensity) → estimate a new policy with IPS before launching.</small></div>
+  </div>
+</section>
+
+<section class="chap" data-t="Debug a run">
+  <div class="kicker">8 · The question you'll get</div>
+  <h2>"My training is broken. What do you check?"</h2>
+  <div class="flow"><div class="st"><b>1 · Overfit one batch</b><small>Can't reach ~0 loss → bug, not capacity.</small></div><div class="st"><b>2 · Data & labels</b><small>Shuffled? Aligned? NaN/inf? Normalised?</small></div><div class="st"><b>3 · Loss & output</b><small>Logits into CE (not softmax twice)? Right reduction?</small></div><div class="st"><b>4 · LR</b><small>Too high → NaN; too low → flat. LR range test; warmup.</small></div><div class="st"><b>5 · Gradients</b><small>Norms per layer; clip; vanishing? fp16 overflow → bf16.</small></div><div class="st"><b>6 · Mode</b><small>train() vs eval() (dropout, BatchNorm).</small></div></div>
+</section>
+
+<section class="chap" data-t="Quiz">
+  <div class="kicker">9 · Test yourself</div>
+  <h2>Recall check</h2>
+  <section class="quiz" data-topic="dl">
+    <div class="q" data-id="l1"><div class="p">Gradient of softmax + cross-entropy w.r.t. the logits?</div><div class="a">p − y.</div></div>
+    <div class="q" data-id="l2"><div class="p">Why do deep sigmoid nets stop learning in early layers?</div><div class="a">Vanishing gradients: each layer multiplies by a slope ≤ 0.25.</div></div>
+    <div class="q" data-id="l3"><div class="p">Adam's two running averages?</div><div class="a">Mean of gradients (momentum, m) and mean of squared gradients (v); step = m̂ / (√v̂ + ε).</div></div>
+    <div class="q" data-id="l4"><div class="p">Adam vs AdamW?</div><div class="a">AdamW applies weight decay directly to weights, decoupled from the adaptive step; with Adam + L2 the decay gets divided by √v.</div></div>
+    <div class="q" data-id="l5"><div class="p">Why warmup?</div><div class="a">Early second-moment estimates are noisy; large early steps can diverge.</div></div>
+    <div class="q" data-id="l6"><div class="p">He init variance and why the 2?</div><div class="a">2/n_in; ReLU zeroes about half the inputs, halving the variance.</div></div>
+    <div class="q" data-id="l7"><div class="p">BatchNorm vs LayerNorm: what is averaged?</div><div class="a">BN: one feature across the batch. LN: all features of one example.</div></div>
+    <div class="q" data-id="l8"><div class="p">Inverted dropout scaling?</div><div class="a">Divide kept activations by 1 − p during training; nothing at inference.</div></div>
+    <div class="q" data-id="l9"><div class="p">Conv 3×3, 64 → 128 channels: params?</div><div class="a">3·3·64·128 + 128 = 73,856.</div></div>
+    <div class="q" data-id="l10"><div class="p">Bandit or full RL for "which card to show"?</div><div class="a">Contextual bandit: one-step decision, immediate reward. Log propensities for offline evaluation.</div></div>
+    <div class="q" data-id="l11"><div class="p">First step when loss won't go down?</div><div class="a">Overfit a single small batch to separate bugs from capacity/tuning.</div></div>
+    <div class="q" data-id="l12"><div class="p">What dominates training memory, and one fix?</div><div class="a">Stored activations (plus optimiser states); gradient checkpointing, smaller batch/accumulation, mixed precision.</div></div>
+  </section>
+</section>
+
+<div class="nav"><button class="btn" id="prev">← Back</button><button class="btn primary" id="next">Next →</button></div>
+</main>
+<footer class="wrap">Progress is stored only in this browser.</footer>
+<script>
+(function(){
+  const W = window.W = window.W || {};
+  const css = v => getComputedStyle(document.body).getPropertyValue(v).trim() || '#8ab4ff';
+
+  W.vanish = el => {
+    const A = {sigmoid:.25, tanh:.6, relu:1, 'relu + residual':1};
+    el.innerHTML = `<div class="picker">${Object.keys(A).map(k=>`<button class="btn" data-k="${k}">${k}</button>`).join('')}</div><div class="bars"></div><div class="stat"></div>`;
+    const bars = el.querySelector('.bars'), st = el.querySelector('.stat');
+    function show(k){ el.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('right', b.dataset.k===k));
+      const g = []; let v = 1; for (let i=10;i>=1;i--){ g[i-1] = v; v *= (k==='sigmoid'?.25 : k==='tanh'?.6 : k==='relu'? .9 : .97); }
+      bars.innerHTML = g.map(x=>`<div class="${x<1e-3?'dead':''}" style="height:${Math.max(2, 100*Math.max(0, 1+Math.log10(x)/6))}%"></div>`).join('');
+      st.innerHTML = `gradient reaching layer 1 ≈ <b>${g[0].toExponential(1)}</b> × the gradient at layer 10 (bar height is log scale)` + (k==='relu'?' · ReLU: slope 1 when active, but dead units (slope 0) still cut paths':'') + (k==='relu + residual'?' · the skip path keeps a direct route back':''); }
+    el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>show(b.dataset.k)); show('sigmoid');
+  };
+
+  W.race = el => {
+    el.innerHTML = `<label class="rng">learning rate <input type="range" min="4" max="48" value="28"><b></b></label><div class="ctl2"><button class="btn primary">Run</button></div>
+      <canvas class="cv" width="520" height="300"></canvas><div class="leg"><span><i style="background:#ec7b72"></i>SGD</span><span><i style="background:#f0b85a"></i>Momentum</span><span><i style="background:#6cc58a"></i>Adam</span></div><div class="stat"></div>`;
+    const cv = el.querySelector('canvas'), ctx = cv.getContext('2d'), rng = el.querySelector('input'), lb = el.querySelector('label b'), st = el.querySelector('.stat');
+    const a = .3, b = 20; const f = (x,y) => .5*(a*x*x + b*y*y), gr = (x,y) => [a*x, b*y];
+    const X0 = -4.5, Y0 = 1.2, sx = x => (x+5)*52, sy = y => 150 - y*100;
+    const lr = () => rng.value/400; lb.textContent = '';
+    function bg(){ ctx.clearRect(0,0,520,300); for (let lvl of [.5,2,5,10,18]) { ctx.beginPath(); for (let t=0;t<=Math.PI*2+.01;t+=.05){ const x = Math.sqrt(2*lvl/a)*Math.cos(t), y = Math.sqrt(2*lvl/b)*Math.sin(t); t===0?ctx.moveTo(sx(x),sy(y)):ctx.lineTo(sx(x),sy(y)); } ctx.strokeStyle='#2f3645'; ctx.stroke(); }
+      ctx.fillStyle='#e8eaf0'; ctx.beginPath(); ctx.arc(sx(0),sy(0),4,0,7); ctx.fill(); }
+    let timer;
+    function run(){ clearInterval(timer); bg(); const eta = lr();
+      const P = [{c:'#ec7b72',x:X0,y:Y0,t:'sgd'},{c:'#f0b85a',x:X0,y:Y0,vx:0,vy:0,t:'mom'},{c:'#6cc58a',x:X0,y:Y0,m:[0,0],v:[0,0],t:'adam'}];
+      let k = 0; timer = setInterval(()=>{ k++;
+        for (const p of P){ if (p.dead) continue; const [gx,gy] = gr(p.x,p.y), ox = p.x, oy = p.y;
+          if (p.t==='sgd'){ p.x -= eta*gx; p.y -= eta*gy; }
+          else if (p.t==='mom'){ p.vx = .8*p.vx + gx; p.vy = .8*p.vy + gy; p.x -= eta*p.vx; p.y -= eta*p.vy; }
+          else { const g=[gx,gy]; for (let i=0;i<2;i++){ p.m[i] = .9*p.m[i] + .1*g[i]; p.v[i] = .999*p.v[i] + .001*g[i]*g[i]; }
+            const mh = p.m.map(m=>m/(1-.9**k)), vh = p.v.map(v=>v/(1-.999**k)), step = Math.min(.35, eta*4);
+            p.x -= step*mh[0]/(Math.sqrt(vh[0])+1e-8); p.y -= step*mh[1]/(Math.sqrt(vh[1])+1e-8); }
+          if (!isFinite(p.x) || Math.abs(p.y) > 3 || Math.abs(p.x) > 6) { p.dead = true; continue; }
+          ctx.strokeStyle = p.c; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx(ox),sy(oy)); ctx.lineTo(sx(p.x),sy(p.y)); ctx.stroke(); }
+        st.innerHTML = `step ${k} · ` + P.map(p=>`${p.t}: ${p.dead?'<span style="color:var(--bad)">diverged</span>':'loss '+f(p.x,p.y).toFixed(3)}`).join(' · ');
+        if (k >= 80) clearInterval(timer); }, 50); }
+    rng.oninput = () => { lb.textContent = lr().toFixed(3) + (lr() > 2/b ? ' (above 2/curvature → SGD diverges)' : ''); };
+    rng.oninput(); el.querySelector('button').onclick = run; bg();
+  };
+
+  W.init = el => {
+    const opts = {'std 0.01 (too small)': .01, 'std 1 (too big)': 1, 'Xavier': Math.sqrt(2/(256+256)), 'He': Math.sqrt(2/256)};
+    el.innerHTML = `<div class="picker">${Object.keys(opts).map(k=>`<button class="btn" data-k="${k}">${k}</button>`).join('')}</div><div class="bars"></div><div class="stat"></div>`;
+    const bars = el.querySelector('.bars'), st = el.querySelector('.stat');
+    function show(k){ el.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('right', b.dataset.k===k));
+      const s = opts[k]; const stds = []; let v = 1; // variance of pre-activation input, analytically: ReLU halves second moment
+      for (let i=0;i<10;i++){ v = 256*s*s*v*(i===0?1:.5); stds.push(Math.sqrt(v)); }
+      bars.innerHTML = stds.map(x=>`<div class="${x<1e-3||x>1e3?'dead':''}" style="height:${Math.max(2, Math.min(100, 50 + 8*Math.log10(x)))}%"></div>`).join('');
+      st.innerHTML = `activation std at layer 10 ≈ <b>${stds[9].toExponential(1)}</b> ${stds[9]<1e-3?'→ vanished':stds[9]>1e3?'→ exploded':'→ stable'} (log scale, mid = 1)`; }
+    el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>show(b.dataset.k)); show('He');
+  };
+
+  W.norm = el => {
+    const R = 4, C = 6; el.innerHTML = `<div class="picker"><button class="btn" data-k="bn">BatchNorm (column)</button><button class="btn" data-k="ln">LayerNorm (row)</button></div><div class="tbl8" style="display:grid;grid-template-columns:auto repeat(${C},1fr);gap:4px;max-width:420px;margin:8px 0"></div><div class="stat"></div>`;
+    const g = el.querySelector('.tbl8'), st = el.querySelector('.stat'); let sel = 0;
+    function draw(mode){ el.querySelectorAll('[data-k]').forEach(b=>b.classList.toggle('right', b.dataset.k===mode));
+      let h = '<div></div>' + Array.from({length:C},(_,c)=>`<div class="small muted" style="text-align:center">f${c+1}</div>`).join('');
+      for (let r=0;r<R;r++){ h += `<div class="small muted">ex ${r+1}</div>`; for (let c=0;c<C;c++){ const on = mode==='bn' ? c===sel%C : r===sel%R;
+        h += `<div style="height:30px;border-radius:6px;background:${on?'var(--accent)':'#17202e'}"></div>`; } }
+      g.innerHTML = h; st.innerHTML = mode==='bn' ? `feature f${sel%C+1} normalised using its ${R} values across the batch → needs a batch; at inference uses running averages` : `example ${sel%R+1} normalised using its own ${C} features → works with batch size 1`; }
+    let mode = 'bn'; el.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{ if (mode===b.dataset.k) sel++; mode = b.dataset.k; draw(mode); }); draw(mode);
+  };
+
+  W.dropout = el => {
+    el.innerHTML = `<label class="rng">p (drop) <input type="range" min="0" max="80" value="50"><b></b></label><div class="ctl2"><button class="btn" data-a="train">Training step</button><button class="btn" data-a="inf">Inference</button></div><div class="grid8"></div><div class="stat"></div>`;
+    const g = el.querySelector('.grid8'), rng = el.querySelector('input'), lb = el.querySelector('label b'), st = el.querySelector('.stat');
+    g.innerHTML = '<div></div>'.repeat(32); const cells = [...g.children];
+    const p = () => rng.value/100; rng.oninput = () => lb.textContent = p().toFixed(2); rng.oninput();
+    el.querySelector('[data-a=train]').onclick = () => { let kept = 0; cells.forEach(c=>{ const off = Math.random() < p(); c.classList.toggle('off', off); if (!off) kept++; });
+      st.innerHTML = `kept ${kept}/32 · each kept unit × 1/(1−${p().toFixed(2)}) = ×${(1/(1-p())).toFixed(2)} so the expected total stays the same`; };
+    el.querySelector('[data-a=inf]').onclick = () => { cells.forEach(c=>c.classList.remove('off')); st.innerHTML = 'inference: all 32 units, no scaling (model.eval())'; };
+    el.querySelector('[data-a=train]').onclick();
+  };
+
+  W.conv = el => {
+    const F = [['n','input size',32],['k','kernel',3],['p','padding',1],['s','stride',1],['ci','in channels',64],['co','out channels',128]];
+    el.innerHTML = `<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-width:460px">${F.map(([id,l,v])=>`<label class="small muted">${l}<input data-id="${id}" type="number" value="${v}" min="0" style="width:100%;font:inherit;padding:6px;border-radius:8px;border:1px solid var(--line);background:var(--surface-2);color:var(--text)"></label>`).join('')}</div><div class="stat"></div>`;
+    const st = el.querySelector('.stat');
+    function calc(){ const v = {}; el.querySelectorAll('input').forEach(i=>v[i.dataset.id] = +i.value);
+      const out = Math.floor((v.n + 2*v.p - v.k)/Math.max(1,v.s)) + 1, w = v.k*v.k*v.ci*v.co;
+      st.innerHTML = `output: <b>${out} × ${out} × ${v.co}</b> · params: ${v.k}·${v.k}·${v.ci}·${v.co} + ${v.co} = <b>${(w+v.co).toLocaleString()}</b> · a dense layer on the same input would need ${(v.n*v.n*v.ci*out*out*v.co).toExponential(1)}`; }
+    el.querySelectorAll('input').forEach(i=>i.oninput=calc); calc();
+  };
+
+  W.bandit = el => {
+    const T = [.04,.06,.05], N = ['A','B','C'];
+    el.innerHTML = `<label class="rng">ε (explore) <input type="range" min="0" max="50" value="10"><b></b></label><div class="ctl2"><button class="btn primary">Run 2,000 users</button></div><div class="stat"></div>`;
+    const rng = el.querySelector('input'), lb = el.querySelector('label b'), st = el.querySelector('.stat');
+    rng.oninput = () => lb.textContent = (rng.value/100).toFixed(2); rng.oninput();
+    el.querySelector('button').onclick = () => { const eps = rng.value/100, n = [0,0,0], s = [0,0,0]; let clicks = 0;
+      for (let t=0;t<2000;t++){ let a; if (Math.random() < eps || t < 3) a = t<3 ? t : Math.floor(Math.random()*3); else { const est = n.map((c,i)=> c ? s[i]/c : 1); a = est.indexOf(Math.max(...est)); }
+        const r = Math.random() < T[a] ? 1 : 0; n[a]++; s[a] += r; clicks += r; }
+      st.innerHTML = `clicks <b>${clicks}</b> (best possible ≈ ${2000*.06}) · shown: ${N.map((x,i)=>`${x} ${n[i]}× (est ${(n[i]?100*s[i]/n[i]:0).toFixed(1)}%)`).join(' · ')}<br>Run it a few times at ε = 0: it often locks onto the wrong card.`; };
+  };
+})();
+</script>
+<script src="../assets/chapters.js"></script>
+</body>
+</html>
