@@ -1,0 +1,300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Heaps and DP-2</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/chapters.css">
+<script src="../assets/learn.js"></script>
+<style>
+  svg.ht{width:100%;max-width:520px;height:auto;display:block;background:var(--surface-2);border-radius:12px}
+  .stat{font-family:var(--mono);margin-top:8px;min-height:1.4em}
+  .arr{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}
+  .arr div{min-width:40px;padding:6px 4px;border-radius:8px;text-align:center;font-family:var(--mono);background:var(--surface-2);border:1px solid var(--line)}
+  .arr small{display:block;color:var(--faint);font-size:.7rem}
+  .arr .cur{border-color:var(--accent);background:#22314d}
+  .arr .dep{border-color:var(--warn)}
+  .arr .best{border-color:var(--good);background:#1d3326}
+  .arr .out{opacity:.35}
+  .arr .root{border-color:var(--good);background:#1d3326;font-weight:700}
+  .lbl{font-size:.8rem;color:var(--muted);margin-top:6px}
+  .split{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-start}
+  .split>div{flex:1;min-width:150px}
+</style>
+</head>
+<body data-topic="heaps">
+<header class="top"><div class="wrap"><a class="brand" href="../">Learn<span>.</span></a><span class="crumbs">/ DSA / Heaps & DP-2</span><span class="sp"></span>
+  <div class="tog" role="group" aria-label="View"><button class="on" data-view="step">One at a time</button><button data-view="all">Whole page</button></div></div></header>
+<main class="wrap">
+<h1 style="margin-top:22px">Heaps, streams & DP-2</h1>
+<p class="lede">Sunday 6:30: a heap keeps the best element on top; two more DP shapes, "best ending here" and "fill backwards".</p>
+<nav class="steps" id="steps"></nav>
+
+<section class="chap" data-t="What a heap is">
+  <div class="kicker">1 · The idea</div>
+  <h2>A heap = a hospital triage queue</h2>
+  <div class="eli5">In an emergency room, people don't get seen in arrival order. The <b>most urgent</b> patient is always next. A new patient walks in: the nurse slots them in by urgency. You never need the whole line sorted, only <b>"who is most urgent right now?"</b>.</div>
+  <div class="lock"><p>A heap answers one question fast: <b>what is the smallest (or largest) item?</b> → O(1). Adding or removing → <b>O(log n)</b>. It is <i>not</i> sorted: only the parent ≤ children rule holds (min-heap).</p></div>
+  <div class="try"><p class="hint"><b>Min-heap.</b> Push adds at the bottom and <b>bubbles up</b>; Pop takes the root, moves the last item to the top and <b>sinks it down</b>. Watch the array: children of index i are 2i+1 and 2i+2.</p><div data-w="heap"></div></div>
+  <details class="grown"><summary>Why log n?</summary><p>The tree is always complete (filled level by level), so its height is ⌊log₂ n⌋. Bubbling up or sinking down moves one level per swap, so at most log n swaps. Building a heap from n items at once is O(n) (make_heap), not O(n log n).</p></details>
+</section>
+
+<section class="chap" data-t="C++ syntax">
+  <div class="kicker">2 · In C++</div>
+  <h2>priority_queue in 6 lines</h2>
+  <pre class="code"><span class="k">priority_queue</span>&lt;<span class="k">int</span>&gt; mx;                              <span class="c">// MAX-heap by default (top = largest)</span>
+<span class="k">priority_queue</span>&lt;<span class="k">int</span>, <span class="k">vector</span>&lt;<span class="k">int</span>&gt;, <span class="k">greater</span>&lt;<span class="k">int</span>&gt;&gt; mn;   <span class="c">// MIN-heap (top = smallest)</span>
+mn.push(5); mn.top(); mn.pop(); mn.size(); mn.empty();   <span class="c">// pop() returns void: read top() first</span>
+
+<span class="c">// pairs compare by .first, then .second → handy for (distance, node) or (count, word)</span>
+<span class="k">priority_queue</span>&lt;<span class="k">pair</span>&lt;<span class="k">int</span>,<span class="k">int</span>&gt;, <span class="k">vector</span>&lt;<span class="k">pair</span>&lt;<span class="k">int</span>,<span class="k">int</span>&gt;&gt;, <span class="k">greater</span>&lt;&gt;&gt; pq;
+
+<span class="c">// custom order with a lambda (note: comparator returns true if a goes BELOW b)</span>
+<span class="k">auto</span> cmp = [](<span class="k">const</span> T&amp; a, <span class="k">const</span> T&amp; b){ <span class="k">return</span> a.cost &gt; b.cost; };   <span class="c">// min by cost</span>
+<span class="k">priority_queue</span>&lt;T, <span class="k">vector</span>&lt;T&gt;, <span class="k">decltype</span>(cmp)&gt; q(cmp);</pre>
+  <div class="trap2"><b>The #1 C++ slip:</b> forgetting the default is a <b>max</b>-heap. Say out loud which one you need before typing.</div>
+  <div class="trap2"><b>Trick:</b> to get a min-heap of ints quickly, push <code>-x</code> into a max-heap. Fine in a pinch; say why.</div>
+</section>
+
+<section class="chap" data-t="Top-k">
+  <div class="kicker">3 · Pattern 1</div>
+  <h2>Top-k: keep a heap of size k</h2>
+  <div class="eli5">You want the 3 tallest kids in a long line walking past you. Keep 3 chairs. Each new kid: if they're taller than the <b>shortest</b> kid in a chair, swap them in. That shortest-in-a-chair kid is the heap's top.</div>
+  <div class="lock"><p>k <b>largest</b> → <b>min</b>-heap of size k (top = the weakest of the winners, the one to kick out). k <b>smallest</b> → max-heap. Time <b>O(n log k)</b>, memory <b>O(k)</b>: works on a stream that never fits in memory.</p></div>
+  <div class="try"><p class="hint">Example: the <b>3 slowest API calls</b> (ms) in a stream. <b>Press Step.</b> Green = heap top.</p><div data-w="topk"></div></div>
+  <div class="pat">
+    <div><b>Sort everything</b><small>O(n log n), needs all data in memory.</small></div>
+    <div><b>Heap of size k</b><small>O(n log k), O(k) memory, streams. The usual answer.</small></div>
+    <div><b>Quickselect</b><small>O(n) average, in memory, not stable. A good follow-up to mention.</small></div>
+  </div>
+</section>
+
+<section class="chap" data-t="Two heaps">
+  <div class="kicker">4 · Pattern 2</div>
+  <h2>Two heaps: hold a split point in a stream</h2>
+  <div class="eli5">Example (not your LC problem): a dashboard must show the <b>p90 latency</b> live, as each request finishes. Picture all values sorted and a <b>cut</b> at 90%. You only ever need the value <b>right at the cut</b>. So keep two piles: the <b>lower 90%</b> in a max-heap (its top is just below the cut) and the <b>upper 10%</b> in a min-heap (its top is just above the cut).</div>
+  <div class="try"><p class="hint"><b>Press Step</b> to stream latencies. Each step: (1) push into the right pile, (2) <b>rebalance</b> sizes so the lower pile holds ⌈0.9·n⌉ items. p90 = top of the lower pile.</p><div data-w="twoheap"></div></div>
+  <div class="lock"><p>Every add: <b>O(log n)</b>. Reading the answer: <b>O(1)</b>. Two rules to keep: <b>(1) order</b>: everything in the lower pile ≤ everything in the upper pile; <b>(2) size</b>: the piles keep the target ratio.</p></div>
+  <div class="panel"><b>Your question for LC 295:</b> if the cut is at 50% instead of 90%, what size rule do the two piles follow, and what do you return when n is even?</div>
+</section>
+
+<section class="chap" data-t="More heap uses">
+  <div class="kicker">5 · Pattern 3–5</div>
+  <h2>Three more places a heap shows up</h2>
+  <div class="pat">
+    <div><b>K-way merge</b><small>Merge k sorted lists/files: heap holds the current head of each list. Pop smallest, push its successor. O(N log k). (Log files from k servers.)</small></div>
+    <div><b>Scheduling / rooms</b><small>Sort by start; min-heap of end times. If the earliest end ≤ new start, reuse that room. Heap size = rooms needed.</small></div>
+    <div><b>Dijkstra / best-first</b><small>Heap of (cost, node). You used this idea in 2812 (safest path): always expand the best-so-far cell.</small></div>
+    <div><b>Lazy deletion</b><small>Heaps can't delete an arbitrary item. Mark it as dead in a hash map and skip it when it reaches the top.</small></div>
+  </div>
+</section>
+
+<section class="chap" data-t="DP: best ending here">
+  <div class="kicker">6 · DP shape: subsequence</div>
+  <h2>"Best ending exactly at i"</h2>
+  <div class="eli5">You're stacking boxes, each one must be <b>bigger</b> than the one before, and you must keep the order they come in (you may skip boxes). For each box, ask: "If <b>this</b> box is the last one in my stack, what's the best stack I can have?" Look back at every earlier, smaller box and extend the best one.</div>
+  <div class="try"><p class="hint">Example (not on your list): <b>maximum-SUM increasing subsequence</b>. dp[i] = best sum of an increasing subsequence that <b>ends at i</b>. <b>Press Step.</b> Yellow = earlier smaller values it may extend; green = the one it picks.</p><div data-w="msis"></div></div>
+  <div class="lock"><p>The key move: the state <b>ends at i</b>, so the answer is <b>max over all dp[i]</b>, not dp[n−1]. Time O(n²): n states × n look-backs.</p></div>
+  <div class="panel"><b>Your question for LC 300:</b> what changes in the state and transition when you count <i>length</i> instead of <i>sum</i>? Solve O(n²) first. There's an O(n log n) follow-up; bring it to the check-in after you've solved it.</div>
+</section>
+
+<section class="chap" data-t="DP: fill backwards">
+  <div class="kicker">7 · DP shape: from the goal back</div>
+  <h2>When the future decides the start</h2>
+  <div class="eli5">Example (not your LC problem): a road trip with stops in a fixed order. Some stops <b>give</b> fuel (+), some roads <b>burn</b> fuel (−). Your tank must <b>never drop below 1</b>. What's the least fuel to start with? Going forward you can't decide: you don't know yet what's coming. Going <b>backwards</b> is easy: "to survive from here to the end I need at least X on arrival".</div>
+  <div class="try"><p class="hint">need[i] = least fuel on <b>arrival</b> at stop i so you finish alive. need[end] = 1. Rule: need[i] = max(1, need[i+1] − change[i]). <b>Press Step</b> (it walks right → left).</p><div data-w="fuel"></div></div>
+  <div class="lock"><p>Signal: <b>"minimum starting X so that X never drops below …"</b>. A forward DP would have to track two things (current total and lowest point so far); backwards needs one.</p></div>
+  <div class="panel"><b>Your question for LC 174:</b> it's this idea on a grid where you move right or down. At cell (r, c), which <i>two</i> next cells can you go to, and which of them do you choose?</div>
+</section>
+
+<section class="chap" data-t="Which pattern?">
+  <div class="kicker">8 · Recognise it</div>
+  <h2>Which pattern?</h2>
+  <div class="try"><div data-w="picker"></div></div>
+</section>
+
+<section class="chap" data-t="Scale follow-ups">
+  <div class="kicker">9 · What a Staff interviewer asks next</div>
+  <h2>Scale follow-ups</h2>
+  <div class="trap2"><b>"Values are integers in a small range (e.g. 0–100)."</b> Skip the heaps: keep a <b>count array</b> of 101 buckets; any percentile is a scan of 101 cells. O(1) add.</div>
+  <div class="trap2"><b>"Most values are in a small range, a few outliers."</b> Buckets for the common range + counters (or small heaps) for below/above it.</div>
+  <div class="trap2"><b>"Billions of values across many servers."</b> Exact streaming percentiles don't merge. Use <b>approximate</b> sketches: t-digest / KLL (mergeable, ~1% error). For top-k across servers: each server sends its local top-k <i>is not exact</i>; use count-min sketch + heap, or two rounds.</div>
+  <div class="trap2"><b>"Only the last 5 minutes."</b> Sliding window: you must also <b>remove</b> old values → lazy deletion with a hash map of pending removals, or an ordered multiset (O(log n) erase).</div>
+  <div class="lock"><p>Always state: <b>time per add, time per query, memory</b>. For heaps: O(log n), O(1), O(n).</p></div>
+</section>
+
+<section class="chap" data-t="Quiz">
+  <div class="kicker">10 · Test yourself</div>
+  <h2>Recall check</h2>
+  <section class="quiz" data-topic="heaps">
+    <div class="q" data-id="h1"><div class="p">Heap costs: top, push, pop, build from n items?</div><div class="a">O(1), O(log n), O(log n), O(n).</div></div>
+    <div class="q" data-id="h2"><div class="p">C++ priority_queue&lt;int&gt;: min or max?</div><div class="a">Max-heap. Min-heap needs vector&lt;int&gt;, greater&lt;int&gt;.</div></div>
+    <div class="q" data-id="h3"><div class="p">k largest from a stream: which heap, what size, what cost?</div><div class="a">Min-heap of size k; O(n log k) time, O(k) memory.</div></div>
+    <div class="q" data-id="h4"><div class="p">Array heap: children and parent of index i?</div><div class="a">Children 2i+1, 2i+2; parent (i−1)/2.</div></div>
+    <div class="q" data-id="h5"><div class="p">Two-heap pattern: the two rules you maintain?</div><div class="a">Order (all of lower ≤ all of upper) and size ratio between the piles.</div></div>
+    <div class="q" data-id="h6"><div class="p">How do you delete an arbitrary item from a heap?</div><div class="a">Lazy deletion: record it in a hash map; skip it when it reaches the top. (Or use a multiset.)</div></div>
+    <div class="q" data-id="h7"><div class="p">Merge k sorted lists of N total items: cost?</div><div class="a">O(N log k) with a heap of the k current heads.</div></div>
+    <div class="q" data-id="h8"><div class="p">"Best ending at i" DP: where is the final answer?</div><div class="a">The max over all dp[i], not just the last one.</div></div>
+    <div class="q" data-id="h9"><div class="p">When do you fill a DP backwards from the goal?</div><div class="a">When the state is "what do I need from here to the end", e.g. minimum starting health/fuel so it never drops below a limit.</div></div>
+    <div class="q" data-id="h10"><div class="p">Streaming percentile over billions of values on many machines?</div><div class="a">Approximate mergeable sketch (t-digest / KLL); or buckets if the value range is small.</div></div>
+  </section>
+</section>
+
+<section class="chap" data-t="Cheat sheet">
+  <div class="kicker">11 · One screen to revise</div>
+  <h2>Cheat sheet</h2>
+  <table><tr><th>Need</th><th>Tool</th><th>Cost</th></tr>
+  <tr><td>k largest</td><td>min-heap, size k</td><td>O(n log k)</td></tr>
+  <tr><td>k smallest / k closest</td><td>max-heap, size k</td><td>O(n log k)</td></tr>
+  <tr><td>Live percentile / split point</td><td>two heaps + rebalance</td><td>O(log n) add, O(1) read</td></tr>
+  <tr><td>Merge k sorted</td><td>heap of heads</td><td>O(N log k)</td></tr>
+  <tr><td>Rooms / overlaps</td><td>sort + min-heap of ends</td><td>O(n log n)</td></tr>
+  <tr><td>Weighted shortest path</td><td>Dijkstra (cost, node)</td><td>O(E log V)</td></tr>
+  <tr><td>Best subsequence</td><td>dp[i] ends at i, look back</td><td>O(n²)</td></tr>
+  <tr><td>Min starting value</td><td>DP from the goal backwards</td><td>O(states)</td></tr></table>
+  <p class="small muted">Sunday: LC 300 → 174 (guided) → 295. Each ends with 2 scale follow-ups out loud.</p>
+</section>
+
+<div class="nav"><button class="btn" id="prev">← Back</button><button class="btn primary" id="next">Next →</button></div>
+</main>
+<footer class="wrap">Progress is stored only in this browser.</footer>
+<script>
+(function(){
+  const W = window.W = window.W || {};
+  const sleep = ms => new Promise(r => setTimeout(r, ms));
+
+  W.heap = el => {
+    el.innerHTML = `<div class="ctl2"><button class="btn" data-a="push">Push random</button><button class="btn" data-a="pop">Pop min</button><button class="btn" data-a="reset">Reset</button></div><svg class="ht" viewBox="0 0 400 200"></svg><div class="arr"></div><div class="stat"></div>`;
+    const svg = el.querySelector('svg'), ar = el.querySelector('.arr'), st = el.querySelector('.stat');
+    let h, busy = false;
+    function draw(hi = [], note = ''){
+      const pos = h.map((_, i) => { const lvl = Math.floor(Math.log2(i+1)), first = 2**lvl - 1, cnt = 2**lvl;
+        return { x: (i - first + .5) * 400 / cnt, y: 24 + lvl * 46 }; });
+      let s = '';
+      h.forEach((_, i) => { if (i) { const p = pos[(i-1)>>1]; s += `<line x1="${p.x}" y1="${p.y}" x2="${pos[i].x}" y2="${pos[i].y}" stroke="#3a4150"/>`; } });
+      h.forEach((v, i) => { const c = hi.includes(i) ? '#f0b85a' : i===0 ? '#6cc58a' : '#8ab4ff';
+        s += `<circle cx="${pos[i].x}" cy="${pos[i].y}" r="15" fill="${c}"/><text x="${pos[i].x}" y="${pos[i].y+4}" text-anchor="middle" font-size="12" fill="#0e1015" font-family="monospace">${v}</text>`; });
+      svg.innerHTML = s;
+      svg.setAttribute('viewBox', `0 0 400 ${h.length ? 48 + 46*Math.floor(Math.log2(h.length)) : 60}`);
+      ar.innerHTML = h.map((v, i) => `<div class="${hi.includes(i)?'dep':i===0?'root':''}">${v}<small>[${i}]</small></div>`).join('');
+      st.innerHTML = note;
+    }
+    async function push(){
+      if (busy || h.length >= 15) { if (h.length >= 15) st.innerHTML = 'Full for the demo (15). Pop some.'; return; }
+      busy = true; const v = 1 + Math.floor(Math.random()*99); h.push(v); let i = h.length - 1;
+      draw([i], `push ${v} at the end, index ${i}`); await sleep(650);
+      while (i > 0) { const p = (i-1)>>1;
+        if (h[p] <= h[i]) { draw([i, p], `parent ${h[p]} ≤ ${h[i]} → stop`); await sleep(650); break; }
+        draw([i, p], `${h[i]} < parent ${h[p]} → swap up`); await sleep(650);
+        [h[p], h[i]] = [h[i], h[p]]; i = p; draw([i], ''); await sleep(450); }
+      draw([], `done · top (min) = ${h[0]}`); busy = false;
+    }
+    async function pop(){
+      if (busy || !h.length) return; busy = true; const top = h[0];
+      draw([0, h.length-1], `take ${top}; move last item ${h[h.length-1]} to the root`); await sleep(800);
+      h[0] = h[h.length-1]; h.pop(); let i = 0;
+      while (true) { const l = 2*i+1, r = 2*i+2; let m = i;
+        if (l < h.length && h[l] < h[m]) m = l; if (r < h.length && h[r] < h[m]) m = r;
+        if (m === i) break;
+        draw([i, m], `${h[i]} > smaller child ${h[m]} → swap down`); await sleep(650);
+        [h[m], h[i]] = [h[i], h[m]]; i = m; }
+      draw([], `popped ${top} · new top = ${h.length ? h[0] : '—'}`); busy = false;
+    }
+    el.querySelector('[data-a=push]').onclick = push;
+    el.querySelector('[data-a=pop]').onclick = pop;
+    el.querySelector('[data-a=reset]').onclick = () => { if (!busy) { h = [8, 20, 13, 35, 41, 19]; draw([], 'parent ≤ children everywhere; not sorted'); } };
+    h = [8, 20, 13, 35, 41, 19]; draw([], 'parent ≤ children everywhere; not sorted');
+  };
+
+  W.topk = el => {
+    const S = [120, 45, 300, 80, 95, 410, 60, 250, 30, 500, 220, 90], K = 3;
+    el.innerHTML = `<div class="ctl2"><button class="btn" data-a="step">Step</button><button class="btn" data-a="reset">Reset</button></div><div class="lbl">stream</div><div class="arr" data-r="s"></div><div class="lbl">min-heap, size ≤ ${K} (shown sorted; green = top)</div><div class="arr" data-r="h"></div><div class="stat"></div>`;
+    const as = el.querySelector('[data-r=s]'), ah = el.querySelector('[data-r=h]'), st = el.querySelector('.stat'); let i, h;
+    function draw(note){ as.innerHTML = S.map((v,k)=>`<div class="${k===i-1?'cur':k<i-1?'out':''}">${v}</div>`).join('');
+      const hs = [...h].sort((a,b)=>a-b); ah.innerHTML = hs.map((v,k)=>`<div class="${k===0?'root':''}">${v}</div>`).join('') || '<div class="out">empty</div>'; st.innerHTML = note; }
+    function reset(){ i = 0; h = []; draw('Press Step.'); }
+    el.querySelector('[data-a=step]').onclick = () => { if (i >= S.length) return; const x = S[i++]; let note;
+      if (h.length < K) { h.push(x); note = `heap not full → push ${x}`; }
+      else { const mn = Math.min(...h); if (x > mn) { h.splice(h.indexOf(mn), 1); h.push(x); note = `${x} > top ${mn} → pop ${mn}, push ${x}`; } else note = `${x} ≤ top ${mn} → ignore`; }
+      if (i === S.length) note += ` · done: 3 slowest = ${[...h].sort((a,b)=>b-a).join(', ')}`; draw(note); };
+    el.querySelector('[data-a=reset]').onclick = reset; reset();
+  };
+
+  W.twoheap = el => {
+    const S = [42, 18, 95, 30, 210, 25, 60, 33, 47, 28, 400, 52, 39, 22, 71, 36, 120, 44, 29, 55];
+    el.innerHTML = `<div class="ctl2"><button class="btn" data-a="step">Step</button><button class="btn" data-a="reset">Reset</button></div>
+      <div class="split"><div><div class="lbl">lower ~90% · MAX-heap (top = right end)</div><div class="arr" data-r="lo"></div></div><div><div class="lbl">upper ~10% · MIN-heap (top = left end)</div><div class="arr" data-r="hi"></div></div></div><div class="stat"></div>`;
+    const alo = el.querySelector('[data-r=lo]'), ahi = el.querySelector('[data-r=hi]'), st = el.querySelector('.stat'); let i, lo, hi;
+    function draw(note, moved){ const L = [...lo].sort((a,b)=>a-b), H = [...hi].sort((a,b)=>a-b);
+      alo.innerHTML = L.map((v,k)=>`<div class="${k===L.length-1?'root':''} ${v===moved?'dep':''}">${v}</div>`).join('') || '<div class="out">empty</div>';
+      ahi.innerHTML = H.map((v,k)=>`<div class="${k===0?'root':''} ${v===moved?'dep':''}">${v}</div>`).join('') || '<div class="out">empty</div>';
+      st.innerHTML = note; }
+    function reset(){ i = 0; lo = []; hi = []; draw('Press Step.'); }
+    el.querySelector('[data-a=step]').onclick = () => { if (i >= S.length) return; const x = S[i++], n = i;
+      const loTop = lo.length ? Math.max(...lo) : -Infinity; let note, moved = null;
+      if (x <= loTop || !lo.length) { lo.push(x); note = `${x} ≤ lower top → lower pile`; } else { hi.push(x); note = `${x} > lower top ${loTop} → upper pile`; }
+      const want = Math.ceil(0.9 * n);
+      if (lo.length > want) { const m = Math.max(...lo); lo.splice(lo.indexOf(m),1); hi.push(m); moved = m; note += ` · rebalance: move ${m} up`; }
+      else if (lo.length < want) { const m = Math.min(...hi); hi.splice(hi.indexOf(m),1); lo.push(m); moved = m; note += ` · rebalance: move ${m} down`; }
+      note += ` · n=${n}, lower holds ⌈0.9·${n}⌉=${want} · <b>p90 = ${Math.max(...lo)}</b>`; draw(note, moved); };
+    el.querySelector('[data-a=reset]').onclick = reset; reset();
+  };
+
+  W.msis = el => {
+    const A = [4, 1, 6, 2, 9, 3, 7, 5];
+    el.innerHTML = `<div class="ctl2"><button class="btn" data-a="step">Step</button><button class="btn" data-a="reset">Reset</button></div><div class="lbl">a[i]</div><div class="arr" data-r="a"></div><div class="lbl">dp[i] = best sum ending at i</div><div class="arr" data-r="d"></div><div class="stat"></div>`;
+    const aa = el.querySelector('[data-r=a]'), ad = el.querySelector('[data-r=d]'), st = el.querySelector('.stat'); let i, dp;
+    function draw(deps = [], best = -1, note = ''){
+      aa.innerHTML = A.map((v,k)=>`<div class="${k===i?'cur':k===best?'best':deps.includes(k)?'dep':''}">${v}<small>[${k}]</small></div>`).join('');
+      ad.innerHTML = A.map((_,k)=>`<div class="${k===i?'cur':k===best?'best':''}">${dp[k] ?? ''}</div>`).join(''); st.innerHTML = note; }
+    function reset(){ i = -1; dp = []; draw([], -1, 'Press Step.'); }
+    el.querySelector('[data-a=step]').onclick = () => { if (i >= A.length - 1) return; i++;
+      const deps = []; let best = -1; for (let j=0;j<i;j++) if (A[j] < A[i]) { deps.push(j); if (best<0 || dp[j] > dp[best]) best = j; }
+      dp[i] = A[i] + (best >= 0 ? dp[best] : 0);
+      let note = best >= 0 ? `a[${i}]=${A[i]}: earlier smaller → [${deps.join(', ')}], best dp is ${dp[best]} at [${best}] → dp[${i}] = ${A[i]} + ${dp[best]} = <b>${dp[i]}</b>` : `a[${i}]=${A[i]}: nothing smaller before it → starts alone, dp = <b>${A[i]}</b>`;
+      if (i === A.length - 1) note += ` · answer = max(dp) = <b>${Math.max(...dp)}</b> (not dp[last]!)`;
+      draw(deps, best, note); };
+    el.querySelector('[data-a=reset]').onclick = reset; reset();
+  };
+
+  W.fuel = el => {
+    const G = [3, -5, -2, 4, -6, 1, -3];
+    el.innerHTML = `<div class="ctl2"><button class="btn" data-a="step">Step</button><button class="btn" data-a="reset">Reset</button></div><div class="lbl">fuel change at stop i</div><div class="arr" data-r="g"></div><div class="lbl">need[i] = least fuel arriving at stop i</div><div class="arr" data-r="n"></div><div class="stat"></div>`;
+    const ag = el.querySelector('[data-r=g]'), an = el.querySelector('[data-r=n]'), st = el.querySelector('.stat'); let i, need;
+    function draw(note){ ag.innerHTML = G.map((v,k)=>`<div class="${k===i?'cur':''}">${v>0?'+':''}${v}<small>stop ${k}</small></div>`).join('') + `<div class="out">🏁<small>end</small></div>`;
+      an.innerHTML = G.map((_,k)=>`<div class="${k===i?'cur':k===i+1?'dep':''}">${need[k] ?? ''}</div>`).join('') + `<div class="${i===G.length-1?'dep':''}">${need[G.length]}</div>`; st.innerHTML = note; }
+    function reset(){ need = []; need[G.length] = 1; i = G.length; draw('need[end] = 1 (tank must hold at least 1). Press Step.'); }
+    el.querySelector('[data-a=step]').onclick = () => { if (i <= 0) return; i--;
+      const raw = need[i+1] - G[i]; need[i] = Math.max(1, raw);
+      let note = `need[${i}] = max(1, need[${i+1}] − (${G[i]})) = max(1, ${raw}) = <b>${need[i]}</b>`;
+      if (raw < 1) note += ' · this stop gives more than enough, so the floor of 1 kicks in';
+      if (i === 0) note += ` · <b>start with ${need[0]}</b>`; draw(note); };
+    el.querySelector('[data-a=reset]').onclick = reset; reset();
+  };
+
+  W.picker = el => {
+    const P = ['Top-k heap','Two heaps','K-way merge','Min-heap of end times','Best ending at i (DP)','Backwards DP'];
+    const Q = [
+      ['The 10 most frequent error codes in today\'s 2 GB log.',0],
+      ['Show the live p99 response time as requests finish.',1],
+      ['Combine 40 sorted daily transaction files into one sorted file.',2],
+      ['Minimum number of meeting rooms for a list of meetings.',3],
+      ['Longest run of months with rising revenue, months picked in order (gaps allowed).',4],
+      ['Least starting cash so a wallet never goes below ₹1 through a grid of charges and refunds, moving right or down.',5],
+      ['The 5 customers closest to a store location.',0],
+      ['Running median of invoice amounts.',1]];
+    let i = 0, score = 0; const box = document.createElement('div'); el.appendChild(box);
+    function show(){ if (i>=Q.length){ box.innerHTML = `<div class="panel">Score <b>${score} / ${Q.length}</b>. <button class="btn" id="again">Again</button></div>`; box.querySelector('#again').onclick = () => { i=0; score=0; show(); }; return; }
+      box.innerHTML = `<div class="panel"><div class="small muted">${i+1} / ${Q.length}</div><div style="margin:4px 0 6px">${Q[i][0]}</div><div class="picker">${P.map((p,j)=>`<button class="btn" data-j="${j}">${p}</button>`).join('')}</div></div>`;
+      box.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { const j = +b.dataset.j, ok = j===Q[i][1]; if (ok) score++;
+        b.classList.add(ok?'right':'wrong'); box.querySelector(`[data-j="${Q[i][1]}"]`).classList.add('right');
+        box.querySelectorAll('[data-j]').forEach(x=>x.disabled=true); setTimeout(()=>{ i++; show(); }, ok?600:1600); }); }
+    show();
+  };
+})();
+</script>
+<script src="../assets/chapters.js"></script>
+</body>
+</html>
