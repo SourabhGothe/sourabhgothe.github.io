@@ -1,0 +1,179 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>ML system design</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/chapters.css">
+<script src="../assets/learn.js"></script>
+<style>
+  .tl{display:flex;height:34px;border-radius:10px;overflow:hidden;margin:10px 0;border:1px solid var(--line)}
+  .tl div{display:grid;place-items:center;font-size:.72rem;color:#0e1015;font-weight:700;cursor:pointer;white-space:nowrap;overflow:hidden}
+  .tl div.on{outline:2px solid #fff;outline-offset:-2px}
+  .chk{display:grid;gap:6px;margin:8px 0}
+  .chk label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--line);border-radius:10px;background:var(--surface);cursor:pointer;font-size:.93rem}
+  .chk input{margin-top:4px;accent-color:var(--good)}
+  .chk label.done{border-color:var(--good);color:var(--muted)}
+  .stat{font-family:var(--mono);margin-top:6px}
+  .arch{width:100%;height:auto;display:block;background:var(--surface-2);border-radius:12px}
+  .arch g{cursor:pointer}
+  .arch g.on rect{stroke:#fff;stroke-width:2}
+  .say{border-left:3px solid var(--accent);padding:8px 12px;background:var(--surface);border-radius:0 10px 10px 0;margin:8px 0;font-style:italic}
+</style>
+</head>
+<body data-topic="template">
+<header class="top"><div class="wrap"><a class="brand" href="../">Learn<span>.</span></a><span class="crumbs">/ ML system design</span><span class="sp"></span>
+  <div class="tog" role="group" aria-label="View"><button class="on" data-view="step">One at a time</button><button data-view="all">Whole page</button></div></div></header>
+<main class="wrap">
+<h1 style="margin-top:22px">ML system design, out loud</h1>
+<p class="lede">One repeatable 8-step script for any "design an ML / GenAI system" question, plus the building blocks of an LLM platform.</p>
+<nav class="steps" id="steps"></nav>
+
+<section class="chap" data-t="The script">
+  <div class="kicker">1 · The shape of 45 minutes</div>
+  <h2>Eight steps, always in this order</h2>
+  <div class="eli5">A design interview is not a quiz about the perfect model. It's watching how you <b>think like the person who'd own this system</b>: what problem, for whom, how you'd know it works, what could go wrong, what you'd build first. If you follow the same 8 steps every time, you never freeze and never forget evaluation or monitoring.</div>
+  <div class="try"><p class="hint"><b>Tap a block</b> to see what to cover and roughly how long.</p><div data-w="timeline"></div></div>
+  <div class="lock"><p><b>Clarify → Metrics → Data → Baseline → Model → Serving → Evaluation → Monitoring &amp; iteration.</b> Spend the most time where the interviewer pushes; always reserve 5 minutes for trade-offs.</p></div>
+</section>
+
+<section class="chap" data-t="Clarify">
+  <div class="kicker">2 · Steps 1–2</div>
+  <h2>Clarify the problem, pin the metrics</h2>
+  <div class="eli5">Before building a bridge, ask: how many cars, how heavy, what river? Before designing ML, ask: who uses it, how many, how fast must it answer, what does a mistake cost?</div>
+  <div class="pat">
+    <div><b>Users &amp; goal</b><small>Who, what decision does it support, what happens today without it?</small></div>
+    <div><b>Scale</b><small>Requests/sec, data size, number of tenants, growth.</small></div>
+    <div><b>Constraints</b><small>Latency (p95), cost per request, privacy/PII, regulation (tax, finance), explainability, on-device?</small></div>
+    <div><b>Cost of errors</b><small>Which is worse: a false positive or a false negative? Drives threshold and metric.</small></div>
+  </div>
+  <div class="lock"><p>Three layers of metrics: <b>business</b> (retention, time saved, revenue) ← <b>product/online</b> (acceptance rate, CTR, deflection) ← <b>model/offline</b> (PR-AUC, recall@k, faithfulness). Name one of each, plus <b>guardrails</b> (latency, cost, safety, fairness).</p></div>
+  <div class="say">"Before I design anything, can I check who the users are, the scale, the latency budget, and which mistake is more expensive?"</div>
+</section>
+
+<section class="chap" data-t="Data & model">
+  <div class="kicker">3 · Steps 3–5</div>
+  <h2>Data, baseline, then the model</h2>
+  <div class="pat">
+    <div><b>Data</b><small>Sources, labels (where from? implicit feedback, experts, LLM-labelled + audited), volume, freshness, point-in-time correctness, PII handling, train/val/test split by time or user.</small></div>
+    <div><b>Baseline first</b><small>Rules, heuristics, logistic regression, or a prompted LLM. Gives a number to beat and ships value in week 1.</small></div>
+    <div><b>Model</b><small>Pick by data type and constraints: GBM for tabular, fine-tuned small transformer for high-volume text, LLM + RAG for open-ended language, two-tower + ranker for recommendations.</small></div>
+    <div><b>Features</b><small>Feature store, online/offline parity (training–serving skew), embeddings, user history.</small></div>
+  </div>
+  <div class="lock"><p>Staff signal: <b>"I'd start with the simplest thing that could work, measure it, and only add complexity where the error analysis says so."</b></p></div>
+</section>
+
+<section class="chap" data-t="Serving">
+  <div class="kicker">4 · Step 6</div>
+  <h2>Serving architecture</h2>
+  <div class="try"><p class="hint">A generic ML/GenAI serving path. <b>Tap a box.</b></p><div data-w="arch"></div></div>
+  <div class="lock"><p>Decide <b>batch vs real-time</b>, where caching goes, how you fall back when the model is slow or down, and how you roll out (shadow → canary → A/B).</p></div>
+</section>
+
+<section class="chap" data-t="Eval & monitor">
+  <div class="kicker">5 · Steps 7–8</div>
+  <h2>How you'd know it works, and keeps working</h2>
+  <div class="pat">
+    <div><b>Offline eval</b><small>Held-out set by time; slice by segment (new vs old users, small vs large business); for LLMs a golden set + rubric + LLM-judge calibrated on human labels.</small></div>
+    <div><b>Online eval</b><small>A/B with primary + guardrail metrics; human review queue for high-risk outputs.</small></div>
+    <div><b>Monitoring</b><small>Input drift, prediction drift, label delay, latency/cost dashboards, safety incidents, feedback (thumbs, edits, escalations).</small></div>
+    <div><b>Iteration loop</b><small>Error analysis → fix data/prompt/retrieval → re-eval → ship. Feedback becomes new training/eval data.</small></div>
+  </div>
+  <div class="trap2">Most candidates stop after "the model". Spending 5 minutes on eval, monitoring and the feedback loop is the clearest <b>Staff</b> signal there is.</div>
+</section>
+
+<section class="chap" data-t="LLM platform">
+  <div class="kicker">6 · Building blocks</div>
+  <h2>A reusable LLM-app platform</h2>
+  <div class="eli5">When ten teams each build their own chatbot, they each rebuild the same plumbing: model access, prompts, retrieval, safety, logging. A <b>platform</b> builds that plumbing once, so a team only writes what's special about their product.</div>
+  <div class="pat">
+    <div><b>Model gateway</b><small>One API to many models (hosted + in-house); auth, quotas, routing, fallbacks, cost tracking per team.</small></div>
+    <div><b>Prompt registry</b><small>Versioned prompts/templates with owners; roll back; A/B prompt versions.</small></div>
+    <div><b>Retrieval service</b><small>Shared ingestion, chunking, embedding, hybrid search, reranking, with per-tenant ACL filters.</small></div>
+    <div><b>Tool / agent runtime</b><small>Registered tools with schemas and permissions; step limits; human approval for risky actions.</small></div>
+    <div><b>Guardrails</b><small>PII redaction, prompt-injection defence, output policy checks, grounding checks.</small></div>
+    <div><b>Eval harness</b><small>Golden sets per use case, regression tests in CI for every prompt/model change, LLM-judge + human review.</small></div>
+    <div><b>Observability</b><small>Traces per request (prompt, retrieved docs, tool calls, tokens, latency, cost), feedback capture.</small></div>
+    <div><b>Paved road</b><small>SDK + templates + docs so a team ships a compliant v1 in days; platform team owns SLOs.</small></div>
+  </div>
+  <div class="lock"><p>The platform's own metrics: <b>time-to-first-launch for a new team, % of LLM traffic on the platform, incidents, cost per request, eval coverage</b>.</p></div>
+</section>
+
+<section class="chap" data-t="Practice">
+  <div class="kicker">7 · Run it</div>
+  <h2>Practice checklist</h2>
+  <p class="muted">Use this for each design session. Tick as you say each one <b>out loud</b> (a timer helps: 40 minutes).</p>
+  <div data-w="check"></div>
+  <details class="grown"><summary>Example warm-up prompt (not one of your 4 designs)</summary><p><b>"Recommend the right help article when a QuickBooks user opens the help panel."</b> Clarify (which page they're on, account type, latency &lt; 200 ms), metrics (deflection rate ← click-through ← recall@5), data (help-panel logs, page context, search queries), baseline (most-viewed articles for that page), model (embeddings of context + articles, then a ranker on clicks), serving (precomputed article embeddings, real-time context embedding, cache per page), eval (offline recall@5 on past sessions, online A/B on support-ticket rate), monitoring (new articles cold-start, seasonal shifts at tax time).</p></details>
+</section>
+
+<section class="chap" data-t="Quiz">
+  <div class="kicker">8 · Test yourself</div>
+  <h2>Recall check</h2>
+  <section class="quiz" data-topic="template">
+    <div class="q" data-id="s1"><div class="p">The 8 steps in order?</div><div class="a">Clarify, metrics, data, baseline, model, serving, evaluation, monitoring &amp; iteration.</div></div>
+    <div class="q" data-id="s2"><div class="p">Three layers of metrics, with an example each?</div><div class="a">Business (retention), product/online (acceptance rate), model/offline (PR-AUC or faithfulness), plus guardrails (latency, cost, safety).</div></div>
+    <div class="q" data-id="s3"><div class="p">Why a baseline before the model?</div><div class="a">A number to beat, early value, sanity check of data and metrics; often good enough.</div></div>
+    <div class="q" data-id="s4"><div class="p">What is training–serving skew and one fix?</div><div class="a">Features computed differently offline vs online → model sees different inputs in production. Fix: shared feature store / same code path, log served features and train on them.</div></div>
+    <div class="q" data-id="s5"><div class="p">Rollout sequence for a new model?</div><div class="a">Offline eval → shadow (no user impact) → canary (small %) → A/B → full rollout, with a rollback switch.</div></div>
+    <div class="q" data-id="s6"><div class="p">Name 6 building blocks of an LLM platform.</div><div class="a">Gateway, prompt registry, retrieval service, tool/agent runtime, guardrails, eval harness, observability, SDK/paved road.</div></div>
+    <div class="q" data-id="s7"><div class="p">How do you evaluate an LLM feature before launch?</div><div class="a">Golden set from real queries, rubric, LLM-judge calibrated against human labels, slice analysis, red-team for safety, then online A/B with guardrails.</div></div>
+    <div class="q" data-id="s8"><div class="p">What should you monitor after launch?</div><div class="a">Input and prediction drift, latency/cost, quality proxies (feedback, edits, escalations), safety incidents, delayed-label performance.</div></div>
+  </section>
+</section>
+
+<div class="nav"><button class="btn" id="prev">← Back</button><button class="btn primary" id="next">Next →</button></div>
+</main>
+<footer class="wrap">Progress is stored only in this browser.</footer>
+<script>
+(function(){
+  const W = window.W = window.W || {};
+  const STEPS = [
+    ['Clarify',5,'#8ab4ff','Users, goal, scale, latency, cost of errors, constraints (privacy, regulation). Write the requirements down where the interviewer can see them.'],
+    ['Metrics',4,'#a3c4ff','Business ← product/online ← model/offline, plus guardrails. Say which error is worse.'],
+    ['Data',6,'#f2a65e','Sources, labels, volume, freshness, splits by time/user, PII, leakage risks.'],
+    ['Baseline',3,'#e8c86a','Rules / heuristic / simple model / prompted LLM. Ship value early, get a number to beat.'],
+    ['Model',8,'#6cc58a','Model family and why, features, training, how it handles cold start and the long tail.'],
+    ['Serving',7,'#81d4a0','Batch vs real time, architecture, caching, latency budget, fallbacks, rollout.'],
+    ['Evaluation',6,'#b07bd6','Offline (sliced), online A/B, human review; for LLMs: golden set + judge.'],
+    ['Monitor',6,'#c99ae6','Drift, latency/cost, feedback loop, retraining triggers, incident response. Then trade-offs and next steps.']];
+  W.timeline = el => {
+    const tot = STEPS.reduce((a,s)=>a+s[1],0);
+    el.innerHTML = `<div class="tl">${STEPS.map((s,i)=>`<div data-i="${i}" style="flex:${s[1]};background:${s[2]}">${s[1]>=5?s[0]:''}</div>`).join('')}</div><div class="panel"></div>`;
+    const p = el.querySelector('.panel');
+    const pick = i => { el.querySelectorAll('[data-i]').forEach((d,j)=>d.classList.toggle('on', j===i)); p.innerHTML = `<b>${i+1} · ${STEPS[i][0]}</b> · ~${STEPS[i][1]} min of ${tot}<br>${STEPS[i][3]}`; };
+    el.querySelectorAll('[data-i]').forEach(d => d.onclick = () => pick(+d.dataset.i)); pick(0);
+  };
+  W.arch = el => {
+    const B = [
+      ['Client',10,20,'App / web / API caller. Sends the request plus context (user, page, tenant).'],
+      ['API / gateway',130,20,'Auth, rate limits, request logging, routing to the right model version (A/B buckets).'],
+      ['Feature / context',250,20,'Online feature store or retrieval: user history, embeddings, retrieved documents, with ACL filters.'],
+      ['Model server',130,100,'The model (or LLM via gateway). Batching, GPU/CPU choice, quantisation, timeouts.'],
+      ['Cache',10,100,'Cache frequent results / embeddings / prompt prefixes to cut latency and cost.'],
+      ['Post-process',250,100,'Thresholds, business rules, guardrails (PII, policy), explanations, fallbacks if the model fails.'],
+      ['Logs → eval',130,180,'Log inputs, outputs, latency, cost, feedback. Feeds dashboards, drift alerts, and new training/eval data.']];
+    const E = [[0,1],[1,2],[1,3],[3,5],[1,4],[3,6],[5,6]];
+    const svg = `<svg class="arch" viewBox="0 0 370 230">${E.map(([a,b])=>`<line x1="${B[a][1]+55}" y1="${B[a][2]+18}" x2="${B[b][1]+55}" y2="${B[b][2]+18}" stroke="#3a4152" stroke-width="2"/>`).join('')}
+      ${B.map((b,i)=>`<g data-i="${i}"><rect x="${b[1]}" y="${b[2]}" width="110" height="36" rx="8" fill="#1d212a" stroke="#8ab4ff"/><text x="${b[1]+55}" y="${b[2]+22}" text-anchor="middle" fill="#e7e9ee" font-size="11">${b[0]}</text></g>`).join('')}</svg><div class="panel"></div>`;
+    el.innerHTML = svg; const p = el.querySelector('.panel');
+    const pick = i => { el.querySelectorAll('g').forEach((g,j)=>g.classList.toggle('on', j===i)); p.innerHTML = `<b>${B[i][0]}.</b> ${B[i][3]}`; };
+    el.querySelectorAll('g').forEach(g => g.onclick = () => pick(+g.dataset.i)); pick(1);
+  };
+  W.check = el => {
+    const items = ['Asked about users, scale, latency, cost of errors','Named business, online and offline metrics + guardrails','Described data sources, labels and the split (by time)','Proposed a baseline before the model','Chose a model and justified it against an alternative','Drew the serving path: batch vs real-time, cache, fallback','Explained offline + online evaluation (sliced)','Covered monitoring, drift and the feedback loop','Stated 2 trade-offs and what you would build first','Mentioned privacy / compliance / fairness where relevant'];
+    let st = LearnStore.get('template.check', {});
+    el.innerHTML = `<div class="chk">${items.map((t,i)=>`<label class="${st[i]?'done':''}"><input type="checkbox" data-i="${i}" ${st[i]?'checked':''}><span>${t}</span></label>`).join('')}</div><div class="stat"></div><button class="btn" style="margin-top:8px">Reset for next session</button>`;
+    const s = el.querySelector('.stat');
+    const upd = () => { s.textContent = `${Object.values(st).filter(Boolean).length} / ${items.length} covered`; };
+    el.querySelectorAll('input').forEach(c => c.onchange = () => { st[c.dataset.i] = c.checked; c.parentElement.classList.toggle('done', c.checked); LearnStore.set('template.check', st); upd(); });
+    el.querySelector('button').onclick = () => { st = {}; LearnStore.set('template.check', st); el.querySelectorAll('input').forEach(c=>{c.checked=false;c.parentElement.classList.remove('done');}); upd(); };
+    upd();
+  };
+})();
+</script>
+<script src="../assets/chapters.js"></script>
+</body>
+</html>
