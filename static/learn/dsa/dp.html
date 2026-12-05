@@ -26,6 +26,44 @@
   @media(max-width:560px){.steps4{grid-template-columns:1fr 1fr}}
   .steps4 button{font:inherit;font-size:.85rem;padding:8px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--muted);cursor:pointer}
   .steps4 button.on{border-color:var(--accent);color:var(--text);background:var(--surface-2)}
+  .stage{margin:8px 0}
+  .stage svg{width:100%;height:auto;display:block;background:var(--surface-2);border-radius:12px}
+  .fr{margin-left:auto}
+  .hook{border-left:4px solid var(--accent);padding:10px 14px;margin:14px 0;font-size:1.08rem;font-weight:600;background:var(--surface);border-radius:0 12px 12px 0}
+  .hook small{display:block;font-size:.7rem;color:var(--faint);font-weight:500;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+  .wr{--u:40px} @media(max-width:560px){.wr{--u:29px}}
+  .rib{background:var(--surface-2);border-radius:12px;padding:10px;margin:8px 0}
+  .rib .sub{font-size:.72rem;color:var(--faint);text-transform:uppercase;letter-spacing:.05em;margin-bottom:6px}
+  .rrow{display:flex;align-items:center;flex-wrap:wrap;margin:5px 0;min-height:36px;padding:2px 4px;border-radius:8px}
+  .rrow .lab{width:46px;font-family:var(--mono);font-size:.78rem;color:var(--muted)}
+  .rrow .eq{margin-left:8px;font-family:var(--mono);font-size:.8rem}
+  .rrow.win{outline:2px solid var(--good)}
+  .rrow.curr{background:#22314d}
+  .seg{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;height:34px;width:calc(var(--n) * var(--u));border:1px solid #0e1015;border-radius:5px;color:#0e1015;font-size:.66rem;line-height:1.05;font-family:var(--mono);box-sizing:border-box}
+  .seg b{font-size:.7rem}
+  .s1{background:#a9b3c4}.s3{background:#8ab4ff}.s4{background:#6cc58a}
+  .seg.old{opacity:.5}.seg.new{box-shadow:inset 0 0 0 3px var(--warn)}
+  .emp{color:var(--faint);font-family:var(--mono);font-size:.8rem;padding:0 6px}
+  .dgrow{display:flex;gap:4px;align-items:center;flex-wrap:wrap;margin:6px 0}
+  .dgrow.off{opacity:.7}
+  .dgrow .tag{width:100%;font-size:.72rem;color:var(--faint)}
+  .dg{min-width:34px;height:40px;padding:0 7px;border-radius:7px;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;font-family:var(--mono);background:#17202e;color:#55627a;border:1px solid var(--line);line-height:1.1}
+  .dg small{font-size:.62rem;opacity:.85}
+  .dg.pre{background:#24324a;color:var(--text)}
+  .dg.last{background:var(--accent);color:var(--accent-ink);font-weight:700}
+  .dg.bad{background:#3b1f22;color:var(--bad)}
+  .dgrow .note{font-family:var(--mono);font-size:.78rem;margin-left:6px}
+  .mg{display:grid;gap:4px;max-width:440px;margin:8px 0}
+  .mg div{border-radius:8px;padding:3px;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#17202e;color:#55627a;font-family:var(--mono);position:relative}
+  .mg small{font-size:.62rem;opacity:.85}
+  .mg b{font-size:1rem}
+  .mg i{position:absolute;top:2px;right:5px;font-style:normal;font-size:.8rem}
+  .mg .done{background:#24324a;color:var(--text)}
+  .mg .cur{background:var(--accent);color:var(--accent-ink)}
+  .mg .dep{background:var(--warn);color:#111}
+  .mg .path{background:#1f4a2e;color:#d7f5df;outline:2px solid var(--good)}
+  .mg .hd{background:none;color:var(--faint);min-height:22px}
+  .mg .na{background:transparent}
 </style>
 </head>
 <body data-topic="dp">
@@ -33,7 +71,7 @@
   <div class="tog" role="group" aria-label="View"><button class="on" data-view="step">One at a time</button><button data-view="all">Whole page</button></div></div></header>
 <main class="wrap">
 <h1 style="margin-top:22px">Dynamic programming</h1>
-<p class="lede">Recursion that writes its answers down. One recipe, eight shapes, each with a worked example.</p>
+<p class="lede">Recursion that writes its answers down. One recipe, eight shapes, each with a step-through picture and tested code.</p>
 <nav class="steps" id="steps"></nav>
 
 <section class="chap" data-t="The idea">
@@ -83,49 +121,56 @@
 <section class="chap" data-t="8 shapes">
   <div class="kicker">5 · Recognise the shape</div>
   <h2>Eight DP shapes Intuit asks</h2>
-  <div class="eli5">Almost every DP question is one of a few <b>shapes</b>. The shape tells you what dp[…] means and where to look back. <b>Open each card</b>: it says the idea in plain words, works a small example that is <i>not</i> on your list, and gives the words that signal it.</div>
+  <div class="eli5">Almost every DP question is one of a few <b>shapes</b>. The shape tells you what dp[…] means and where to look back. <b>Open each card</b> for the idea in plain words and the words that signal it. Then <b>chapters 6–12 show each shape moving step by step, with tested code.</b></div>
 
   <details class="grown"><summary>1 · 1D: a few steps back <span class="muted small">· 70, 198</span></summary>
     <p><b>Plain words:</b> things happen in a line (stairs, houses, days). The answer at position i depends only on the last one or two positions.</p>
     <p><b>Example (not on your list):</b> stairs with a toll. Step i costs cost[i], and you climb 1 or 2 at a time. Cheapest way to stand on stair i: you came from i−1 or i−2, so <code>dp[i] = cost[i] + min(dp[i−1], dp[i−2])</code>.</p>
     <p><b>Signals:</b> "step i", "house i", "day i", and you can't take two neighbours or you move 1–2 at a time.</p>
+      <p class="muted small"><b>See it move, with code: chapter 6.</b></p>
   </details>
 
   <details class="grown" open><summary>2 · Unbounded choices <span class="muted small">· 322</span></summary>
     <p><b>Plain words:</b> you have a <b>menu of options</b> (piece sizes, item weights, denominations) and a <b>target</b> (a length, an amount). You build the target from options, and <b>you may use the same option again and again</b>. That reuse is the "unbounded".</p>
-    <p><b>Example (not on your list):</b> sell a 6 m ribbon. The shop pays ₹1 for a 1 m piece, ₹8 for 3 m, ₹10 for 4 m. Biggest piece first gives 4+1+1 = ₹12. The best is 3+3 = <b>₹16</b>. Greedy can't know the right first cut, so <b>try every option as the last piece</b>: <code>best[L] = max over pieces p ≤ L of price[p] + best[L − p]</code>, filled L = 0, 1, 2, … <b>The next chapter steps through it.</b></p>
+    <p><b>Example (not on your list):</b> sell a 6 m ribbon. The shop pays ₹1 for a 1 m piece, ₹8 for 3 m, ₹10 for 4 m. Biggest piece first gives 4+1+1 = ₹12. The best is 3+3 = <b>₹16</b>. Greedy can't know the right first cut, so <b>try every option as the last piece</b>: <code>best[L] = max over pieces p ≤ L of price[p] + best[L − p]</code>, filled L = 0, 1, 2, …</p>
     <p><b>Unbounded vs 0/1:</b> best[6] used best[3], and best[3] already has a 3 m piece, so the 3 m option was reused for free and nothing tracks usage. If you own only <b>one</b> of each item (packing a suitcase), that's <b>0/1 knapsack</b>: the state must also say which items are left, dp[item][capacity].</p>
     <p><b>Signals:</b> "unlimited supply", "each can be used any number of times", "make up the amount / length / target".</p>
+      <p class="muted small"><b>See it move, with code: chapter 7.</b></p>
   </details>
 
   <details class="grown"><summary>3 · String split <span class="muted small">· 139</span></summary>
     <p><b>Plain words:</b> cut a string into pieces where each piece must be "valid". Think about the <b>last piece</b>: it ends at position i and starts somewhere before. If the part before it can be handled, so can the whole prefix.</p>
     <p><b>Example (not on your list):</b> how many ways can the digits "1226" be read as letters, with 1=A … 26=Z? ways[i] = ways to read the first i digits. The last piece is 1 digit (valid if not 0) or 2 digits (valid if 10–26). ways[0]=1 (empty), "1"→1, "12"→2, "122"→3, "1226"→ last "6" gives ways[3]=3, last "26" gives ways[2]=2 → <b>5</b>.</p>
     <p><b>Signals:</b> "split / segment / break the string into", "every piece must be in the list / valid".</p>
+      <p class="muted small"><b>See it move, with code: chapter 8.</b></p>
   </details>
 
   <details class="grown"><summary>4 · Subsequence <span class="muted small">· 300</span></summary>
     <p><b>Plain words:</b> pick some elements in order, skipping any you like. Let dp[i] be the best answer for a pick that <b>ends exactly at i</b>, and look back at every j &lt; i that is allowed to come just before i.</p>
     <p><b>Example (not on your list):</b> the biggest-sum <i>rising</i> pick from [4,1,6,2,9]. dp = [4, 1, 4+6=10, 1+2=3, 10+9=19] → <b>19</b> (4, 6, 9). The answer is the max over all dp[i], not dp[last]. (More in the heaps page, chapter 6.)</p>
     <p><b>Signals:</b> "subsequence", "longest / best chain", "in order but not necessarily adjacent".</p>
+      <p class="muted small"><b>See it move, with code: chapter 9.</b></p>
   </details>
 
   <details class="grown"><summary>5 · Grid DP <span class="muted small">· 174, 3148</span></summary>
     <p><b>Plain words:</b> moves only go right/down, so a cell's answer comes from its up/left (or down/right) neighbours. Chapter 4's path counter is this shape.</p>
     <p><b>Fill backwards</b> when the state is "what do I need <b>from here to the end</b>". The future decides the present, so you start at the goal (heaps page, chapter 7).</p>
     <p><b>Signals:</b> "only right or down", "from top-left to bottom-right", "minimum needed at the start".</p>
+      <p class="muted small"><b>See it move, with code: chapter 10.</b></p>
   </details>
 
   <details class="grown"><summary>6 · Interval / palindrome <span class="muted small">· 647</span></summary>
     <p><b>Plain words:</b> dp[i][j] = the answer for the piece from i to j. A long piece's answer uses the same piece <b>without its ends</b>, so fill short pieces first (length 1, then 2, …).</p>
     <p><b>Example (not on your list):</b> longest palindromic <i>subsequence</i> of "abca". The ends 'a' and 'a' match, so it's 2 + the answer for the inside "bc" (= 1) → <b>3</b> ("aca"). If the ends don't match, drop one end and keep the better result.</p>
     <p><b>Signals:</b> "substring i..j", "palindrome", "merge / burst / split a range".</p>
+      <p class="muted small"><b>See it move, with code: chapter 11.</b></p>
   </details>
 
   <details class="grown"><summary>7 · Counting with patterns <span class="muted small">· 1411</span></summary>
     <p><b>Plain words:</b> to count valid colourings, remember <b>just enough about the last column/row</b> to know what may come next. The state is that pattern.</p>
     <p><b>Example (not on your list):</b> paint n fence posts with 3 colours, no two neighbours the same. ways[i][c] = ways where post i has colour c = sum of ways[i−1][c'] for c' ≠ c. Totals: 3, 6, 12, …</p>
     <p><b>Signals:</b> "number of ways to paint / tile", "no two adjacent the same", answer mod 10⁹+7.</p>
+      <p class="muted small"><b>See it move, with code: chapter 12.</b></p>
   </details>
 
   <details class="grown"><summary>8 · Looks like DP, often isn't <span class="muted small">· 295, 135</span></summary>
@@ -135,17 +180,163 @@
   <div class="try"><p class="hint"><b>Which shape?</b></p><div data-w="picker"></div></div>
 </section>
 
-<section class="chap" data-t="Unbounded, step by step">
-  <div class="kicker">6 · Unbounded choices, worked</div>
-  <h2>The ribbon, one length at a time</h2>
-  <div class="eli5">A 6 m ribbon; the shop pays <b>₹1 for 1 m, ₹8 for 3 m, ₹10 for 4 m</b>, and you may cut any number of each. best[L] = the most money from a ribbon of length L. To get best[L], <b>try each piece as the last cut</b> and add the best for what's left. That leftover is a smaller L you already filled.</div>
-  <div class="try"><p class="hint"><b>Press Step.</b> Yellow = the smaller lengths it looks back at. The winning try is in bold.</p><div data-w="ribbon"></div></div>
-  <div class="lock"><p>The 5 recipe answers: <b>state</b> best[L] = most money for length L · <b>transition</b> max over pieces p ≤ L of price[p] + best[L−p] · <b>base</b> best[0] = 0 · <b>order</b> L = 1 … target · <b>answer</b> best[target]. <b>Time</b> = target × number of options, <b>space</b> = target + 1.</p></div>
-  <div class="trap2"><b>Same shape, different question.</b> The table and the "try every last option" loop stay the same. Read the question to decide <b>what each cell stores</b> before coding; don't copy the ribbon's max blindly.</div>
+<section class="chap" data-t="Shape 1: steps back">
+  <div class="kicker">6 · Shape 1 · a few steps back · 70, 198</div>
+  <h2>Toll stairs</h2>
+  <div class="hook"><small>Memory hook</small>“Look one or two back.”</div>
+  <div class="eli5">You are on a staircase. To stand on stair 5 you must have just been on stair 4 or stair 3, so you never need anything older than two stairs back.</div>
+  <div class="try"><p class="hint"><b>Press Step.</b> Yellow = the two stairs it looks back at (thick = the cheaper one). Blue = dp values.</p><div data-w="stairs"></div></div>
+  <div class="lock"><p><b>State</b> dp[i] = cheapest total to stand on stair i · <b>transition</b> cost[i] + min(dp[i−1], dp[i−2]) · <b>base</b> dp[0], dp[1] · <b>order</b> left → right · <b>answer</b> min(dp[n−1], dp[n−2]) · O(n) time, O(1) space with two variables.</p></div>
+  
+  <details class="grown"><summary>Sample code (C++), tested</summary><pre class="code"><span class="k">int</span> minCostToTop(<span class="k">vector</span>&lt;<span class="k">int</span>&gt;&amp; cost) {
+    <span class="k">int</span> n = cost.size();
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; dp(n);                            <span class="c">// dp[i] = cheapest total to stand on stair i</span>
+    dp[0] = cost[0];                              <span class="c">// base: step straight onto stair 0 ...</span>
+    dp[1] = cost[1];                              <span class="c">// ... or straight onto stair 1</span>
+    <span class="k">for</span> (<span class="k">int</span> i = 2; i &lt; n; i++)
+        dp[i] = cost[i] + min(dp[i-1], dp[i-2]);  <span class="c">// came from one or two stairs below</span>
+    <span class="k">return</span> min(dp[n-1], dp[n-2]);                 <span class="c">// TOP is one or two stairs above the last</span>
+}
+<span class="c">// O(1) space: keep only a = dp[i-2], b = dp[i-1] and roll them forward.</span></pre></details>
+</section>
+
+<section class="chap" data-t="Shape 2: unbounded">
+  <div class="kicker">7 · Shape 2 · unbounded choices · 322</div>
+  <h2>The ribbon shop</h2>
+  <div class="hook"><small>Memory hook</small>“Last piece + best of the rest. Any piece, any number of times.”</div>
+  <div class="eli5">A 6 m ribbon. The shop pays <b>₹1 for 1 m, ₹8 for 3 m, ₹10 for 4 m</b>, and you may cut as many of each as you like. Biggest piece first gives ₹12; the best is ₹16. You can't know the right first cut, so <b>try every piece as the last cut</b> and add the best for what's left. That leftover is a shorter ribbon you have already solved.</div>
+  <div class="try"><p class="hint"><b>Press Step.</b> Each try = a <b>yellow-edged last piece</b> + the <b>faded best cut of the rest</b>, copied from the table. ✓ = the winner.</p><div data-w="ribbon"></div></div>
+  <div class="lock"><p><b>State</b> best[L] = most money for length L · <b>transition</b> max over pieces p ≤ L of price[p] + best[L−p] · <b>base</b> best[0] = 0 · <b>order</b> L = 1 … target · <b>answer</b> best[target] · time = target × pieces. <b>Unbounded vs 0/1:</b> reuse is free here; with only one of each item you need dp[item][capacity].</p></div>
+  <div class="trap2"><b>Same shape, different question.</b> The table and the “try every last option” loop stay. Read the question to decide <b>what each cell stores</b> before coding; don't copy the ribbon's max blindly.</div>
+  <details class="grown"><summary>Sample code (C++): open only after you have solved LC 322</summary><pre class="code"><span class="k">int</span> bestRibbon(<span class="k">int</span> target, <span class="k">vector</span>&lt;<span class="k">int</span>&gt;&amp; len, <span class="k">vector</span>&lt;<span class="k">int</span>&gt;&amp; price) {
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; best(target + 1, 0);              <span class="c">// best[L] = most money from length L</span>
+    <span class="k">for</span> (<span class="k">int</span> L = 1; L &lt;= target; L++)             <span class="c">// small lengths first</span>
+        <span class="k">for</span> (<span class="k">int</span> k = 0; k &lt; (<span class="k">int</span>)len.size(); k++) <span class="c">// try EVERY piece as the last cut</span>
+            <span class="k">if</span> (len[k] &lt;= L)                      <span class="c">// the piece must fit</span>
+                best[L] = max(best[L], price[k] + best[L - len[k]]);
+    <span class="k">return</span> best[target];                          <span class="c">// pieces are reusable: no "used" tracking</span>
+}
+<span class="c">// Time O(target x pieces), space O(target).</span></pre></details>
+</section>
+
+<section class="chap" data-t="Shape 3: string split">
+  <div class="kicker">8 · Shape 3 · string split · 139</div>
+  <h2>Reading digits as letters</h2>
+  <div class="hook"><small>Memory hook</small>“Which piece ends here? Was everything before it OK?”</div>
+  <div class="eli5">Read a run of digits as letters (1 = A … 26 = Z). For the first i digits, look at the <b>last piece</b>: it ends at i. If that piece is a valid letter, every reading of the part before it extends into a reading of the first i digits. Same picture as the ribbon: <b>last piece + the rest</b>.</div>
+  <div class="try"><p class="hint"><b>Press Step.</b> Grey = the part before (its ways are already known). Blue = the last piece. Red = not a letter.</p><div data-w="decode"></div></div>
+  <div class="lock"><p><b>State</b> ways[i] = ways to read the first i digits · <b>transition</b> + ways[i−1] if the last digit is valid, + ways[i−2] if the last two are 10–26 · <b>base</b> ways[0] = 1 (empty) · <b>order</b> i = 1 … n · <b>answer</b> ways[n].</p></div>
+  <div class="trap2"><b>Off-by-one trap:</b> the table has <b>n + 1</b> cells, and ways[0] is the empty prefix. dp[i] is about the first i characters, so the last one is s[i−1].</div>
+  <details class="grown"><summary>Sample code (C++): open only after you have solved LC 139</summary><pre class="code"><span class="k">int</span> numDecodings(<span class="k">string</span> s) {
+    <span class="k">int</span> n = s.size();
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; ways(n + 1, 0);                   <span class="c">// ways[i] = ways to read the first i digits</span>
+    ways[0] = 1;                                  <span class="c">// empty prefix: one way (read nothing)</span>
+    <span class="k">for</span> (<span class="k">int</span> i = 1; i &lt;= n; i++) {
+        <span class="k">if</span> (s[i-1] != '0')                        <span class="c">// last piece = 1 digit (1..9)</span>
+            ways[i] += ways[i-1];
+        <span class="k">if</span> (i &gt;= 2) {                             <span class="c">// last piece = 2 digits (10..26)</span>
+            <span class="k">int</span> two = stoi(s.substr(i - 2, 2));
+            <span class="k">if</span> (two &gt;= 10 &amp;&amp; two &lt;= 26) ways[i] += ways[i-2];
+        }
+    }
+    <span class="k">return</span> ways[n];
+}</pre></details>
+</section>
+
+<section class="chap" data-t="Shape 4: subsequence">
+  <div class="kicker">9 · Shape 4 · subsequence · 300</div>
+  <h2>A rising pick</h2>
+  <div class="hook"><small>Memory hook</small>“It ends here. Who could come before me?”</div>
+  <div class="eli5">You pick numbers from a list in order, skipping any you like, each bigger than the last. Ask about one position at a time: <b>if my pick ends exactly here, what is the best it can be?</b> Anything earlier and smaller can sit just before me.</div>
+  <div class="try"><p class="hint"><b>Press Step.</b> Yellow arrows = allowed predecessors (thick = best); red dashed = blocked (not smaller).</p><div data-w="rising"></div></div>
+  <div class="lock"><p><b>State</b> dp[i] = best total of a rising pick ending at i · <b>transition</b> a[i] + max dp[j] over j &lt; i with a[j] &lt; a[i] (or a[i] alone) · <b>base</b> every dp[i] starts at a[i] · <b>order</b> left → right · <b>answer</b> max over all i · O(n²).</p></div>
+  <div class="trap2"><b>Trap:</b> the answer is the <b>max over all dp[i]</b>, not dp[n−1]. The best pick may end in the middle.</div>
+  <details class="grown"><summary>Sample code (C++): open only after you have solved LC 300</summary><pre class="code"><span class="k">int</span> maxSumRising(<span class="k">vector</span>&lt;<span class="k">int</span>&gt;&amp; a) {
+    <span class="k">int</span> n = a.size(), ans = 0;
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; dp(n);                            <span class="c">// dp[i] = best sum of a rising pick ENDING at i</span>
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; i++) {
+        dp[i] = a[i];                             <span class="c">// a[i] alone</span>
+        <span class="k">for</span> (<span class="k">int</span> j = 0; j &lt; i; j++)               <span class="c">// who may come just before i?</span>
+            <span class="k">if</span> (a[j] &lt; a[i])
+                dp[i] = max(dp[i], dp[j] + a[i]);
+        ans = max(ans, dp[i]);                    <span class="c">// the pick may end anywhere</span>
+    }
+    <span class="k">return</span> ans;
+}
+<span class="c">// Time O(n^2), space O(n).</span></pre></details>
+</section>
+
+<section class="chap" data-t="Shape 5: grid">
+  <div class="kicker">10 · Shape 5 · grid DP · 174, 3148</div>
+  <h2>Cheapest walk across a grid</h2>
+  <div class="hook"><small>Memory hook</small>“From above or from the left.”</div>
+  <div class="eli5">A robot that moves only right or down can enter a cell only from <b>above</b> or from the <b>left</b>. Fill row by row and both are always ready.</div>
+  <div class="try"><p class="hint"><b>Press Step.</b> Yellow = the two cells it compares. The small arrow shows where the winner came from.</p><div data-w="gridpath"></div></div>
+  <div class="lock"><p><b>State</b> dp[r][c] = cheapest total to reach (r, c) · <b>transition</b> cost + min(up, left) · <b>base</b> (0,0); the first row comes only from the left, the first column only from above · <b>order</b> row by row · <b>answer</b> dp[R−1][C−1] · O(R·C) time, O(C) space with one row.</p></div>
+  <div class="trap2"><b>Backwards variant:</b> when a cell's answer depends on what comes <b>after</b> it (“the minimum you need at the start to survive”), fill from the bottom-right back to the start. See the heaps page, chapter 7.</div>
+  <details class="grown"><summary>Sample code (C++), tested</summary><pre class="code"><span class="k">int</span> minPathSum(<span class="k">vector</span>&lt;<span class="k">vector</span>&lt;<span class="k">int</span>&gt;&gt;&amp; g) {
+    <span class="k">int</span> R = g.size(), C = g[0].size();
+    <span class="k">vector</span>&lt;<span class="k">vector</span>&lt;<span class="k">int</span>&gt;&gt; dp(R, <span class="k">vector</span>&lt;<span class="k">int</span>&gt;(C));    <span class="c">// dp[r][c] = cheapest path from (0,0) to (r,c)</span>
+    <span class="k">for</span> (<span class="k">int</span> r = 0; r &lt; R; r++)
+        <span class="k">for</span> (<span class="k">int</span> c = 0; c &lt; C; c++) {             <span class="c">// row by row: up and left are ready</span>
+            <span class="k">if</span> (r == 0 &amp;&amp; c == 0) dp[r][c] = g[0][0];
+            <span class="k">else</span> <span class="k">if</span> (r == 0) dp[r][c] = g[r][c] + dp[r][c-1];  <span class="c">// top row: only from the left</span>
+            <span class="k">else</span> <span class="k">if</span> (c == 0) dp[r][c] = g[r][c] + dp[r-1][c];  <span class="c">// left column: only from above</span>
+            <span class="k">else</span> dp[r][c] = g[r][c] + min(dp[r-1][c], dp[r][c-1]);
+        }
+    <span class="k">return</span> dp[R-1][C-1];
+}
+<span class="c">// Space O(C): keep one row, since a cell needs only the row above and its left.</span></pre></details>
+</section>
+
+<section class="chap" data-t="Shape 6: interval">
+  <div class="kicker">11 · Shape 6 · interval / palindrome · 647</div>
+  <h2>Windows inside windows</h2>
+  <div class="hook"><small>Memory hook</small>“Ends match? Keep both, look inside. No? Drop one end.”</div>
+  <div class="eli5">Look at a window of the string from i to j. Its answer depends only on <b>smaller windows inside it</b>, so you solve all windows of length 1, then length 2, and so on.</div>
+  <div class="try"><p class="hint"><b>Press Step.</b> Top: the window (blue ends = match, red = mismatch, grey = inside). Table: cell (i, j) = the window s[i..j]; yellow = the cells it uses.</p><div data-w="lps"></div></div>
+  <div class="lock"><p><b>State</b> dp[i][j] = answer for s[i..j] · <b>transition</b> match → 2 + dp[i+1][j−1]; else max(dp[i+1][j], dp[i][j−1]) · <b>base</b> dp[i][i] = 1 · <b>order</b> by window length (diagonals) · <b>answer</b> dp[0][n−1] · O(n²).</p></div>
+  <div class="trap2"><b>Fill-order trap:</b> plain row-by-row from i = 0 reads dp[i+1][…] before it's filled. Loop by length, or loop i from n−1 <b>down</b> to 0.</div>
+  <details class="grown"><summary>Sample code (C++): open only after you have solved LC 647</summary><pre class="code"><span class="k">int</span> longestPalSubseq(<span class="k">string</span> s) {
+    <span class="k">int</span> n = s.size();
+    <span class="k">vector</span>&lt;<span class="k">vector</span>&lt;<span class="k">int</span>&gt;&gt; dp(n, <span class="k">vector</span>&lt;<span class="k">int</span>&gt;(n, 0)); <span class="c">// dp[i][j] = answer for the window s[i..j]</span>
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; i++) dp[i][i] = 1;     <span class="c">// one letter is a palindrome</span>
+    <span class="k">for</span> (<span class="k">int</span> len = 2; len &lt;= n; len++)            <span class="c">// SHORT windows first</span>
+        <span class="k">for</span> (<span class="k">int</span> i = 0; i + len - 1 &lt; n; i++) {
+            <span class="k">int</span> j = i + len - 1;
+            <span class="k">if</span> (s[i] == s[j])                     <span class="c">// ends match: keep both, look inside</span>
+                dp[i][j] = 2 + (len &gt; 2 ? dp[i+1][j-1] : 0);
+            <span class="k">else</span>                                  <span class="c">// no match: drop one end, keep the better</span>
+                dp[i][j] = max(dp[i+1][j], dp[i][j-1]);
+        }
+    <span class="k">return</span> dp[0][n-1];
+}
+<span class="c">// Time O(n^2), space O(n^2).</span></pre></details>
+</section>
+
+<section class="chap" data-t="Shape 7: patterns">
+  <div class="kicker">12 · Shape 7 · counting with patterns · 1411</div>
+  <h2>Painting a fence</h2>
+  <div class="hook"><small>Memory hook</small>“Remember only the last column. Count the allowed moves.”</div>
+  <div class="eli5">To choose post i's colour, you only need to know post i−1's colour. So the state is <b>the last colour</b>, and the counts flow along the allowed arrows to the next post.</div>
+  <div class="try"><p class="hint"><b>Press Step.</b> Each arrow is an allowed move (never the same colour). A circle's number = the sum of the arrows coming into it.</p><div data-w="fence"></div></div>
+  <div class="lock"><p><b>State</b> ways[i][c] = ways with post i in colour c · <b>transition</b> sum of ways[i−1][p] over allowed p → c · <b>base</b> ways[0][c] = 1 · <b>order</b> post by post · <b>answer</b> sum of the last column, mod 10⁹+7.</p></div>
+  
+  <details class="grown"><summary>Sample code (C++): open only after you have solved LC 1411</summary><pre class="code"><span class="k">long</span> <span class="k">long</span> paintFence(<span class="k">int</span> n) {                     <span class="c">// 3 colours, neighbours must differ</span>
+    <span class="k">vector</span>&lt;<span class="k">long</span> <span class="k">long</span>&gt; ways(3, 1);                 <span class="c">// post 0: each colour has 1 way</span>
+    <span class="k">for</span> (<span class="k">int</span> i = 1; i &lt; n; i++) {
+        <span class="k">vector</span>&lt;<span class="k">long</span> <span class="k">long</span>&gt; nxt(3, 0);
+        <span class="k">for</span> (<span class="k">int</span> c = 0; c &lt; 3; c++)               <span class="c">// colour of post i</span>
+            <span class="k">for</span> (<span class="k">int</span> p = 0; p &lt; 3; p++)           <span class="c">// colour of post i-1</span>
+                <span class="k">if</span> (p != c) nxt[c] += ways[p];    <span class="c">// allowed move p -&gt; c</span>
+        ways = nxt;                               <span class="c">// only the last post matters</span>
+    }
+    <span class="k">return</span> ways[0] + ways[1] + ways[2];           <span class="c">// real problems: take % 1e9+7</span>
+}</pre></details>
 </section>
 
 <section class="chap" data-t="Saving memory">
-  <div class="kicker">7 · Follow-ups</div>
+  <div class="kicker">13 · Follow-ups</div>
   <h2>Space optimisation and scale</h2>
   <div class="try"><p class="hint">If dp[i] needs only the last k values, you keep a rolling window. <b>Press Step.</b></p><div data-w="roll"></div></div>
   <div class="trap2"><b>"n is 10⁹."</b> O(n) is too slow → look for a matrix-power recurrence (O(log n)) or a closed form. Say it even if you don't code it.</div>
@@ -155,7 +346,7 @@
 </section>
 
 <section class="chap" data-t="Quiz">
-  <div class="kicker">8 · Test yourself</div>
+  <div class="kicker">14 · Test yourself</div>
   <h2>Recall check</h2>
   <section class="quiz" data-topic="dp">
     <div class="q" data-id="d1"><div class="p">Two properties a problem needs for DP?</div><div class="a">Overlapping sub-problems and optimal substructure.</div></div>
@@ -170,11 +361,13 @@
     <div class="q" data-id="d10"><div class="p">Why do some grid DPs fill from the bottom-right backwards?</div><div class="a">When the state is "what do I need from here to the end" (e.g. minimum health needed), the future decides the present, so you compute from the goal back to the start.</div></div>
     <div class="q" data-id="d11"><div class="p">Unbounded vs 0/1 knapsack: what changes in the state?</div><div class="a">Unbounded: dp[target] only. Options are reusable, so nothing tracks usage. 0/1: each item once, so the state also needs which items are left: dp[item][capacity].</div></div>
     <div class="q" data-id="d12"><div class="p">Ribbon 6 m, prices 1 m ₹1 / 3 m ₹8 / 4 m ₹10. Why does "biggest piece first" fail, and what does DP do instead?</div><div class="a">Greedy cuts 4+1+1 = ₹12; best is 3+3 = ₹16. DP tries every piece as the last cut: best[L] = max(price[p] + best[L−p]), filled from small L up.</div></div>
+    <div class="q" data-id="d13"><div class="p">Subsequence shape: why return max over all dp[i] instead of dp[n−1]?</div><div class="a">dp[i] is the best pick that ENDS at i. The best pick may end anywhere, so take the max.</div></div>
+    <div class="q" data-id="d14"><div class="p">Interval DP: why can't you fill row by row from i = 0?</div><div class="a">dp[i][j] needs dp[i+1][…], a row not filled yet. Fill by window length, or loop i from n−1 down to 0.</div></div>
   </section>
 </section>
 
 <section class="chap" data-t="Cheat sheet">
-  <div class="kicker">9 · One screen to revise</div>
+  <div class="kicker">15 · One screen to revise</div>
   <h2>Cheat sheet</h2>
   <pre class="code"><span class="c">// top-down template</span>
 <span class="k">unordered_map</span>&lt;<span class="k">int</span>,<span class="k">long long</span>&gt; memo;          <span class="c">// or vector&lt;long long&gt; memo(n+1, -1)</span>
@@ -190,14 +383,14 @@
 dp[base] = ...;
 <span class="k">for</span> (<span class="k">int</span> i = first; i &lt;= n; i++) dp[i] = combine(dp[smaller]);
 <span class="k">return</span> dp[n];</pre>
-  <table><tr><th>Shape</th><th>State</th><th>Intuit</th></tr>
-  <tr><td>1D few steps back</td><td>dp[i]</td><td>70, 198</td></tr>
-  <tr><td>Unbounded choices</td><td>dp[amount]</td><td>322</td></tr>
-  <tr><td>String split</td><td>dp[i] prefix</td><td>139</td></tr>
-  <tr><td>Subsequence</td><td>dp[i] ending at i</td><td>300</td></tr>
-  <tr><td>Grid</td><td>dp[r][c]</td><td>174, 3148</td></tr>
-  <tr><td>Interval</td><td>dp[i][j]</td><td>647</td></tr>
-  <tr><td>Pattern counting</td><td>dp[row][pattern]</td><td>1411</td></tr></table>
+  <table><tr><th>Shape</th><th>State</th><th>Hook</th><th>Intuit</th></tr>
+  <tr><td>1D few steps back</td><td>dp[i]</td><td>Look one or two back</td><td>70, 198</td></tr>
+  <tr><td>Unbounded choices</td><td>dp[target]</td><td>Last piece + best of the rest</td><td>322</td></tr>
+  <tr><td>String split</td><td>dp[i] prefix</td><td>Which piece ends here?</td><td>139</td></tr>
+  <tr><td>Subsequence</td><td>dp[i] ending at i</td><td>Who could come before me?</td><td>300</td></tr>
+  <tr><td>Grid</td><td>dp[r][c]</td><td>From above or the left</td><td>174, 3148</td></tr>
+  <tr><td>Interval</td><td>dp[i][j]</td><td>Ends match? Keep both, look inside</td><td>647</td></tr>
+  <tr><td>Pattern counting</td><td>dp[i][pattern]</td><td>Remember the last column</td><td>1411</td></tr></table>
 </section>
 
 <div class="nav"><button class="btn" id="prev">← Back</button><button class="btn primary" id="next">Next →</button></div>
@@ -292,26 +485,223 @@ dp[0] = 0; dp[1] = 1; dp[2] = 1;
     el.querySelector('[data-a=step]').onclick = () => { if (i >= n) return; i++; T.push(T[i-1]+T[i-2]+T[i-3]); draw(); };
     el.querySelector('[data-a=reset]').onclick = reset; reset();
   };
+  const stepper = (el, n, render) => {
+    el.innerHTML = `<div class="ctl2"><button class="btn" data-a="back">◀ Back</button><button class="btn primary" data-a="step">Step ▶</button><button class="btn" data-a="all">End</button><button class="btn" data-a="reset">Reset</button><span class="muted small fr"></span></div><div class="stage"></div><div class="stat"></div>`;
+    const stg = el.querySelector('.stage'), st = el.querySelector('.stat'), fr = el.querySelector('.fr'); let k = 0;
+    const go = j => { k = Math.max(0, Math.min(n, j)); const r = render(k); stg.innerHTML = r[0]; st.innerHTML = r[1]; fr.textContent = `step ${k} / ${n}`; };
+    el.querySelector('[data-a=back]').onclick = () => go(k-1);
+    el.querySelector('[data-a=step]').onclick = () => go(k+1);
+    el.querySelector('[data-a=all]').onclick = () => go(n);
+    el.querySelector('[data-a=reset]').onclick = () => go(0);
+    go(0);
+  };
+  const ARW = id => `<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>`;
+
+  /* Shape 1: toll stairs */
+  W.stairs = el => {
+    const cost = [2,7,3,8,1,4], n = cost.length, dp = [cost[0], cost[1]];
+    for (let i=2;i<n;i++) dp[i] = cost[i] + Math.min(dp[i-1], dp[i-2]);
+    const path = []; let p = dp[n-1] <= dp[n-2] ? n-1 : n-2;
+    while (true) { path.unshift(p); if (p < 2) break; p = dp[p-1] <= dp[p-2] ? p-1 : p-2; }
+    const X = i => 14 + i*58, Hh = i => 34 + i*22, Y = i => 200 - Hh(i), cx = i => X(i)+26;
+    stepper(el, n+1, k => {
+      const fin = k === n+1, cur = k>=1 && k<=n ? k-1 : -1, deps = cur>=2 ? [cur-1, cur-2] : [];
+      let s = `<svg viewBox="0 0 420 212">${ARW('as')}`;
+      for (let i=0;i<n;i++){
+        const known = fin || i < k, fill = fin ? (path.includes(i)?'#2f7a49':'#24324a') : i===cur ? 'var(--accent)' : deps.includes(i) ? 'var(--warn)' : known ? '#24324a' : '#17202e';
+        const ink = (i===cur||deps.includes(i)) && !fin ? '#111' : known ? '#e6e9ef' : '#55627a';
+        s += `<rect x="${X(i)}" y="${Y(i)}" width="52" height="${Hh(i)}" rx="6" fill="${fill}"/>`;
+        s += `<text x="${cx(i)}" y="${Y(i)+20}" text-anchor="middle" font-size="13" font-family="monospace" fill="${ink}">₹${cost[i]}</text>`;
+        s += `<text x="${cx(i)}" y="196" text-anchor="middle" font-size="9" fill="${ink}" opacity=".8">stair ${i}</text>`;
+        if (known) s += `<text x="${cx(i)}" y="${Y(i)-6}" text-anchor="middle" font-size="12" font-weight="700" font-family="monospace" fill="#8ab4ff">dp=${dp[i]}</text>`;
+      }
+      s += `<text x="${X(n)+10}" y="${Y(n)+14}" font-size="13" font-weight="700" fill="#6cc58a">TOP</text>`;
+      const arc = (a, b, col, w) => { const x1 = cx(a), y1 = Y(a)-18, x2 = b>=n ? X(n)+20 : cx(b), y2 = b>=n ? Y(n) : Y(b)-18;
+        return `<path d="M${x1},${y1} Q${(x1+x2)/2},${Math.min(y1,y2)-26} ${x2},${y2}" fill="none" stroke="${col}" stroke-width="${w}" marker-end="url(#as)"/>`; };
+      if (deps.length){ const win = dp[cur-1] <= dp[cur-2] ? cur-1 : cur-2; deps.forEach(d => s += arc(d, cur, d===win?'#f0c05a':'#c9b071', d===win?3.2:2)); }
+      if (fin) { for (let i=0;i<path.length-1;i++) s += arc(path[i], path[i+1], '#6cc58a', 3); s += arc(path[path.length-1], n, '#6cc58a', 3); }
+      s += '</svg>';
+      let c;
+      if (k===0) c = 'Each stair has a toll (₹ inside). From the ground you step onto stair 0 or 1, then climb <b>1 or 2</b> stairs at a time to reach TOP. <b>dp[i] = cheapest total to stand on stair i.</b> Press Step.';
+      else if (cur===0 || cur===1) c = `Base: dp[${cur}] = ₹${cost[cur]}. You can step straight onto stair ${cur} from the ground.`;
+      else if (!fin) c = `To stand on stair ${cur}, you came from stair ${cur-1} or stair ${cur-2} (yellow). Take the cheaper one:<br>dp[${cur}] = toll ${cost[cur]} + min(dp[${cur-1}] = ${dp[cur-1]}, dp[${cur-2}] = ${dp[cur-2]}) = <b>${dp[cur]}</b>`;
+      else c = `TOP is one or two stairs above the last: min(dp[${n-1}] = ${dp[n-1]}, dp[${n-2}] = ${dp[n-2]}) = <b>₹${Math.min(dp[n-1],dp[n-2])}</b>. Path: ground → ${path.map(i=>'stair '+i).join(' → ')} → TOP.<br>Each step looked only at the <b>last two</b> values, so two variables are enough: O(1) space.`;
+      return [s, c];
+    });
+  };
+
+  /* Shape 2: ribbon (unbounded) */
   W.ribbon = el => {
-    const T = 6, PC = [[1,1],[3,8],[4,10]];
-    el.innerHTML = `<div class="ctl2"><button class="btn" data-a="step">Step</button><button class="btn" data-a="all">Fill all</button><button class="btn" data-a="reset">Reset</button></div><div class="arr"></div><div class="stat"></div>`;
-    const ar = el.querySelector('.arr'), st = el.querySelector('.stat');
-    let best, L, deps;
-    function reset(){ best = [0]; L = 0; deps = []; draw(); st.innerHTML = 'Base: best[0] = 0 (nothing to cut, nothing earned). Press Step to fill L = 1.'; }
-    function step(){ if (L >= T) return false; L++; const tries = []; deps = [];
-      for (const [p, pr] of PC) if (p <= L) { tries.push({p, pr, rest: L-p, v: pr + best[L-p]}); deps.push(L-p); }
-      const m = Math.max(...tries.map(t=>t.v)); best.push(m);
-      let won = false;
-      st.innerHTML = `<b>best[${L}]</b>: try each last piece →<br>` + tries.map(t => { const w = !won && t.v===m; if (w) won = true;
-        return `${w?'<b>':''}${t.p} m piece: ₹${t.pr} + best[${t.rest}] (₹${best[t.rest]}) = ₹${t.v}${w?'</b>':''}`; }).join('<br>') +
-        `<br>→ best[${L}] = <b>₹${m}</b>` + (L===T ? `<br><span style="color:var(--good)">Answer ₹${m}: 3 m + 3 m. Greedy (biggest first: 4+1+1) only gets ₹12.</span>` : '');
-      draw(); return true; }
-    function draw(){ let h = ''; for (let k=0;k<=T;k++){ const v = best[k];
-        h += `<div class="${k===L&&L>0?'cur':deps.includes(k)&&k!==L?'dep':''}" style="${v==null?'opacity:.35':''}">${v==null?'?':'₹'+v}<small>L=${k}</small></div>`; }
-      ar.innerHTML = h; }
-    el.querySelector('[data-a=step]').onclick = step;
-    el.querySelector('[data-a=all]').onclick = () => { while (step()); };
-    el.querySelector('[data-a=reset]').onclick = reset; reset();
+    const T = 6, PC = [[1,1],[3,8],[4,10]], best = [0], ch = [0];
+    for (let L=1; L<=T; L++){ let m=-1, c=0; for (const [p,pr] of PC) if (p<=L && pr+best[L-p] > m){ m = pr+best[L-p]; c = p; } best[L]=m; ch[L]=c; }
+    const cut = L => { const a=[]; while (L>0){ a.push(ch[L]); L -= ch[L]; } return a; };
+    const price = p => PC.find(x=>x[0]===p)[1];
+    const seg = (p, cls='') => `<span class="seg s${p} ${cls}" style="--n:${p}">${p}m<b>₹${price(p)}</b></span>`;
+    const bar = (pieces, cls='') => pieces.length ? pieces.map(p=>seg(p, cls)).join('') : '<span class="emp">∅</span>';
+    const row = (l, cls='') => `<div class="rrow ${cls}"><span class="lab">L=${l}</span>${l===0?'<span class="emp">nothing</span>':bar(cut(l))}<span class="eq">₹${best[l]}</span></div>`;
+    el.classList.add('wr');
+    stepper(el, T+1, k => {
+      const fin = k===T+1, L = Math.min(k, T);
+      let tries = '';
+      if (k>=1 && !fin) for (const [p,pr] of PC) if (p<=L) {
+        const v = pr+best[L-p];
+        tries += `<div class="rrow ${p===ch[L]?'win':''}"><span class="lab">${p===ch[L]?'✓':''}</span>${seg(p,'new')}${bar(cut(L-p),'old')}<span class="eq">₹${pr} + best[${L-p}] ₹${best[L-p]} = <b>₹${v}</b></span></div>`;
+      }
+      let rows = ''; for (let l=0; l<=L; l++) rows += row(l, l===L&&k>0&&!fin?'curr':'');
+      let s = '';
+      if (tries) s += `<div class="rib"><div class="sub">Length ${L}: yellow-edged = the LAST piece · faded = best cut of the rest (copied from the table)</div>${tries}</div>`;
+      if (fin) s += `<div class="rib"><div class="sub">Greedy vs DP for 6 m</div><div class="rrow"><span class="lab">greedy</span>${bar([4,1,1])}<span class="eq">₹12 ✗</span></div><div class="rrow win"><span class="lab">DP</span>${bar(cut(6))}<span class="eq">₹16 ✓</span></div></div>`;
+      s += `<div class="rib"><div class="sub">Table: best cut of each length</div>${rows}</div>`;
+      let c;
+      if (k===0) c = 'Base: best[0] = ₹0 (nothing to cut). Each Step fills one more length by trying every piece as the <b>last cut</b>.';
+      else if (!fin) c = `best[${L}] = max(${PC.filter(([p])=>p<=L).map(([p,pr])=>`₹${pr}+best[${L-p}]`).join(', ')}) = <b>₹${best[L]}</b>` + (L===6 ? '<br>The winning rest is best[3] = one 3 m piece, so the 3 m piece is used <b>twice</b>. Reuse comes free; that is "unbounded".' : '');
+      else c = 'Every length reused the answers below it. Greedy grabbed the biggest piece and lost. DP tried every last piece and found ₹16.';
+      return [s, c];
+    });
+  };
+
+  /* Shape 3: decode digits (string split) */
+  W.decode = el => {
+    const s = '1226', n = s.length, ways = [1];
+    for (let i=1;i<=n;i++){ let w=0; if (s[i-1]!=='0') w+=ways[i-1]; if (i>=2){ const t=+s.slice(i-2,i); if (t>=10&&t<=26) w+=ways[i-2]; } ways[i]=w; }
+    const L = d => String.fromCharCode(64 + +d);
+    const reads = []; (function go(i, acc){ if (i===n){ reads.push(acc.slice()); return; }
+      if (s[i]!=='0'){ acc.push(s[i]); go(i+1, acc); acc.pop(); }
+      if (i+1<n){ const t=+s.slice(i,i+2); if (t>=10&&t<=26){ acc.push(s.slice(i,i+2)); go(i+2, acc); acc.pop(); } } })(0, []);
+    const tryRow = (i, len) => {
+      const j = i - len, piece = s.slice(j, i), ok = len===1 ? piece!=='0' : (+piece>=10 && +piece<=26);
+      let h = `<div class="dgrow ${ok?'':'off'}"><span class="tag">last ${len} digit${len>1?'s':''}</span>`;
+      h += j>0 ? `<span class="dg pre">${s.slice(0,j)}<small>ways[${j}]=${ways[j]}</small></span>` : `<span class="dg pre">∅<small>ways[0]=1</small></span>`;
+      h += `<span class="dg ${ok?'last':'bad'}">${piece}<small>${ok?L(piece):'✗'}</small></span>`;
+      if (i<n) h += `<span class="dg">${s.slice(i)}</span>`;
+      h += `<span class="note">${ok?`valid → + ways[${j}] = ${ways[j]}`:'not a letter → adds 0'}</span></div>`;
+      return h;
+    };
+    stepper(el, n+1, k => {
+      const fin = k===n+1, i = Math.min(k, n);
+      let h = '';
+      if (k>=1 && !fin){ h += `<div class="rib"><div class="sub">First ${i} digits "${s.slice(0,i)}": which piece ends at position ${i}?</div>${tryRow(i,1)}${i>=2?tryRow(i,2):''}</div>`; }
+      if (fin){ h += `<div class="rib"><div class="sub">All ${reads.length} readings of "${s}"</div>${reads.map(r=>`<div class="dgrow">${r.map(p=>`<span class="dg last">${p}<small>${L(p)}</small></span>`).join('')}<span class="note">${r.map(L).join('')}</span></div>`).join('')}</div>`; }
+      h += `<div class="arr">${ways.map((v,q)=>`<div class="${q===i&&k>0&&!fin?'cur':(k>0&&!fin&&(q===i-1||q===i-2)&&q>=0)?'dep':''}" style="${q>i&&!fin?'opacity:.3':''}">${q<=i||fin?v:'?'}<small>ways[${q}]</small></div>`).join('')}</div>`;
+      let c;
+      if (k===0) c = `Digits "${s}", 1=A … 26=Z. <b>ways[i] = ways to read the first i digits.</b> Base: ways[0] = 1 (read nothing, one way).`;
+      else if (!fin) c = `ways[${i}] = ` + [1,2].filter(l=>l<=i).map(l=>{ const p=s.slice(i-l,i), ok = l===1?p!=='0':(+p>=10&&+p<=26); return ok?`ways[${i-l}] (${ways[i-l]})`:`0`; }).join(' + ') + ` = <b>${ways[i]}</b>`;
+      else c = `ways[${n}] = <b>${ways[n]}</b>, and here they all are. Each reading = <b>a last piece + any reading of what came before it</b>.`;
+      return [h, c];
+    });
+  };
+
+  /* Shape 4: max-sum rising pick (subsequence) */
+  W.rising = el => {
+    const a = [4,1,6,2,9], n = a.length, dp = [], pv = [];
+    for (let i=0;i<n;i++){ dp[i]=a[i]; pv[i]=-1; for (let j=0;j<i;j++) if (a[j]<a[i] && dp[j]+a[i]>dp[i]){ dp[i]=dp[j]+a[i]; pv[i]=j; } }
+    let e = 0; for (let i=1;i<n;i++) if (dp[i]>dp[e]) e=i;
+    const path = []; for (let q=e; q>=0; q=pv[q]) path.unshift(q);
+    const X = i => 40 + i*78, top = i => 200 - a[i]*15, cx = i => X(i)+22;
+    stepper(el, n+1, k => {
+      const fin = k===n+1, cur = k>=1&&k<=n ? k-1 : -1;
+      let s = `<svg viewBox="0 0 420 250">${ARW('ar')}`;
+      if (cur>=0) for (let j=0;j<cur;j++){ const ok = a[j]<a[cur], best = j===pv[cur];
+        const x1=cx(j), y1=top(j)-4, x2=cx(cur), y2=top(cur)-4, my=Math.min(y1,y2)-18-(cur-j)*6;
+        s += `<path d="M${x1},${y1} Q${(x1+x2)/2},${my} ${x2},${y2}" fill="none" stroke="${ok?(best?'#f0c05a':'#8a7a4a'):'#ec7b72'}" stroke-width="${best?3:1.5}" ${ok?'':'stroke-dasharray="4 4" opacity=".6"'} marker-end="url(#ar)"/>`; }
+      if (fin) for (let q=0;q<path.length-1;q++){ const x1=cx(path[q]), y1=top(path[q])-4, x2=cx(path[q+1]), y2=top(path[q+1])-4;
+        s += `<path d="M${x1},${y1} Q${(x1+x2)/2},${Math.min(y1,y2)-30} ${x2},${y2}" fill="none" stroke="#6cc58a" stroke-width="3" marker-end="url(#ar)"/>`; }
+      for (let i=0;i<n;i++){ const known = fin || i<k;
+        const fill = fin ? (path.includes(i)?'#2f7a49':'#24324a') : i===cur ? 'var(--accent)' : (cur>=0 && i<cur && a[i]<a[cur]) ? '#4a4026' : known ? '#24324a' : '#17202e';
+        s += `<rect x="${X(i)}" y="${top(i)}" width="44" height="${a[i]*15}" rx="6" fill="${fill}"/>`;
+        s += `<text x="${cx(i)}" y="${top(i)+17}" text-anchor="middle" font-size="14" font-weight="700" fill="${i===cur&&!fin?'#111':'#e6e9ef'}">${a[i]}</text>`;
+        s += `<text x="${cx(i)}" y="222" text-anchor="middle" font-size="12" font-family="monospace" fill="${known?'#8ab4ff':'#55627a'}">dp=${known?dp[i]:'?'}</text>`;
+        s += `<text x="${cx(i)}" y="240" text-anchor="middle" font-size="10" fill="#7a869a">i=${i}</text>`; }
+      s += '</svg>';
+      let c;
+      if (k===0) c = `Pick numbers from [${a}] <b>in order</b>, each bigger than the last, with the biggest total. <b>dp[i] = best total of a rising pick that ENDS at i.</b>`;
+      else if (!fin){ const ok=[], no=[]; for (let j=0;j<cur;j++) (a[j]<a[cur]?ok:no).push(j);
+        c = ok.length ? `Who may come just before ${a[cur]}? Only smaller numbers (yellow arrows; red = blocked).<br>dp[${cur}] = ${a[cur]} + max(${ok.map(j=>`dp[${j}]=${dp[j]}`).join(', ')}) = <b>${dp[cur]}</b>` : `dp[${cur}] = ${a[cur]} alone` + (no.length ? ` (${no.map(j=>a[j]).join(', ')} ${no.length>1?'are':'is'} not smaller, so blocked)` : ' (first number)') + ` = <b>${dp[cur]}</b>`; }
+      else c = `Answer = <b>max over ALL dp[i]</b> = ${dp[e]}, ending at ${a[e]}: ${path.map(q=>a[q]).join(' → ')}. The best pick can end anywhere, so don't just return the last dp.`;
+      return [s, c];
+    });
+  };
+
+  /* Shape 5: grid min path sum */
+  W.gridpath = el => {
+    const g = [[1,3,1,2],[1,5,1,3],[4,2,1,1]], R = 3, C = 4, dp = [], fr = [];
+    for (let r=0;r<R;r++){ dp.push([]); fr.push([]); for (let c=0;c<C;c++){
+      if (!r&&!c){ dp[r][c]=g[0][0]; fr[r][c]=''; } else if (!r){ dp[r][c]=g[r][c]+dp[r][c-1]; fr[r][c]='L'; } else if (!c){ dp[r][c]=g[r][c]+dp[r-1][c]; fr[r][c]='U'; }
+      else { const u=dp[r-1][c], l=dp[r][c-1]; dp[r][c]=g[r][c]+Math.min(u,l); fr[r][c]= u<=l?'U':'L'; } } }
+    const path = new Set(); for (let r=R-1, c=C-1; ; ){ path.add(r+','+c); if (!r&&!c) break; if (fr[r][c]==='U') r--; else c--; }
+    stepper(el, R*C+1, k => {
+      const fin = k===R*C+1, idx = k-1, cr = Math.floor(idx/C), cc = idx%C;
+      const deps = (k>=1&&!fin) ? [[cr-1,cc],[cr,cc-1]].filter(([r,c])=>r>=0&&c>=0) : [];
+      let h = `<div class="mg" style="grid-template-columns:repeat(${C},1fr)">`;
+      for (let r=0;r<R;r++) for (let c=0;c<C;c++){ const q=r*C+c, known = fin || q<k;
+        const cls = fin ? (path.has(r+','+c)?'path':'done') : q===idx ? 'cur' : deps.some(([a,b])=>a===r&&b===c) ? 'dep' : known ? 'done' : '';
+        h += `<div class="${cls}"><small>cost ${g[r][c]}</small><b>${known?dp[r][c]:''}</b><i>${known&&fr[r][c]?(fr[r][c]==='U'?'↓':'→'):''}</i></div>`; }
+      h += '</div>';
+      let c;
+      if (k===0) c = 'Walk from top-left to bottom-right moving only <b>right or down</b>, paying each cell\'s cost. <b>dp[r][c] = cheapest total to reach (r, c).</b> Fill row by row.';
+      else if (!fin){ const v = dp[cr][cc], gg = g[cr][cc];
+        if (!cr&&!cc) c = `Base: dp[0][0] = its own cost ${gg}.`;
+        else if (!cr) c = `Top row: you can only arrive from the left → ${gg} + ${dp[cr][cc-1]} = <b>${v}</b>`;
+        else if (!cc) c = `Left column: you can only arrive from above → ${gg} + ${dp[cr-1][cc]} = <b>${v}</b>`;
+        else c = `dp[${cr}][${cc}] = cost ${gg} + min(above ${dp[cr-1][cc]}, left ${dp[cr][cc-1]}) = <b>${v}</b> (arrow shows the winner)`; }
+      else c = `Answer dp[${R-1}][${C-1}] = <b>${dp[R-1][C-1]}</b>. Follow the arrows back from the end to read the path (green).`;
+      return [h, c];
+    });
+  };
+
+  /* Shape 6: interval, longest palindromic subsequence */
+  W.lps = el => {
+    const s = 'abca', n = s.length, dp = Array.from({length:n},()=>Array(n).fill(null)), order = [];
+    for (let len=1; len<=n; len++) for (let i=0;i+len-1<n;i++) order.push([i, i+len-1]);
+    const val = []; for (const [i,j] of order){ dp[i][j] = i===j ? 1 : s[i]===s[j] ? 2 + (j-i>1 ? dp[i+1][j-1] : 0) : Math.max(dp[i+1][j], dp[i][j-1]); }
+    stepper(el, order.length+1, k => {
+      const fin = k===order.length+1, cur = k>=1&&!fin ? order[k-1] : null, known = new Set(order.slice(0, fin?order.length:k).map(([a,b])=>a+','+b));
+      let deps = [];
+      if (cur){ const [i,j]=cur; if (i<j){ if (s[i]===s[j]){ if (j-i>1) deps=[[i+1,j-1]]; } else deps=[[i+1,j],[i,j-1]]; } }
+      let h = '<div class="dgrow">';
+      for (let q=0;q<n;q++){ let cls='';
+        if (cur){ const [i,j]=cur; if (q===i||q===j) cls = i===j ? 'last' : s[i]===s[j] ? 'last' : 'bad'; else if (q>i&&q<j) cls='pre'; }
+        h += `<span class="dg ${cls}">${s[q]}<small>${q}</small></span>`; }
+      h += '</div><div class="mg" style="grid-template-columns:28px repeat('+n+',1fr)"><div class="hd">i\\j</div>';
+      for (let j=0;j<n;j++) h += `<div class="hd">${j}</div>`;
+      for (let i=0;i<n;i++){ h += `<div class="hd">${i}</div>`; for (let j=0;j<n;j++){
+        if (j<i){ h += '<div class="na"></div>'; continue; }
+        const isCur = cur && cur[0]===i && cur[1]===j, isDep = deps.some(([a,b])=>a===i&&b===j), kn = known.has(i+','+j);
+        h += `<div class="${isCur?'cur':isDep?'dep':(fin&&i===0&&j===n-1)?'path':kn?'done':''}"><small>${s.slice(i,j+1)}</small><b>${kn?dp[i][j]:''}</b></div>`; } }
+      h += '</div>';
+      let c;
+      if (k===0) c = `Longest palindromic <b>subsequence</b> of "${s}". <b>dp[i][j] = answer for the window s[i..j].</b> Fill <b>short windows first</b> (diagonals), because a window needs its inside.`;
+      else if (!fin){ const [i,j]=cur, w=s.slice(i,j+1);
+        if (i===j) c = `"${w}": one letter is a palindrome → dp[${i}][${j}] = <b>1</b>`;
+        else if (s[i]===s[j]) c = `"${w}": ends ${s[i]} = ${s[j]} <b>match</b> → keep both: 2 + ${j-i>1?`inside "${s.slice(i+1,j)}" dp[${i+1}][${j-1}] = ${dp[i+1][j-1]}`:'nothing inside'} = <b>${dp[i][j]}</b>`;
+        else c = `"${w}": ends ${s[i]} ≠ ${s[j]} → drop one end, keep the better: max("${s.slice(i+1,j+1)}" ${dp[i+1][j]}, "${s.slice(i,j)}" ${dp[i][j-1]}) = <b>${dp[i][j]}</b>`; }
+      else c = `Answer dp[0][${n-1}] = <b>${dp[0][n-1]}</b> ("aca"). Order matters: every cell used only <b>shorter</b> windows, which were already filled.`;
+      return [h, c];
+    });
+  };
+
+  /* Shape 7: fence colouring (counting with patterns) */
+  W.fence = el => {
+    const n = 4, COL = ['#ec7b72','#6cc58a','#8ab4ff'], NM = ['Red','Green','Blue'], w = [[1,1,1]];
+    for (let i=1;i<n;i++) w.push([0,1,2].map(c => [0,1,2].filter(p=>p!==c).reduce((s,p)=>s+w[i-1][p],0)));
+    const X = i => 60 + i*100, Yc = c => 50 + c*62;
+    stepper(el, n+1, k => {
+      const fin = k===n+1, cur = k>=1&&!fin ? k-1 : -1;
+      let s = `<svg viewBox="0 0 420 230">${ARW('af')}`;
+      if (cur>=1) for (let c=0;c<3;c++) for (let p=0;p<3;p++) if (p!==c)
+        s += `<line x1="${X(cur-1)+20}" y1="${Yc(p)}" x2="${X(cur)-23}" y2="${Yc(c)}" stroke="${COL[p]}" stroke-width="1.6" opacity=".75" marker-end="url(#af)"/>`;
+      for (let i=0;i<n;i++){ const known = fin || i<k;
+        s += `<text x="${X(i)}" y="18" text-anchor="middle" font-size="11" fill="${i===cur?'#8ab4ff':'#7a869a'}" font-weight="${i===cur?700:400}">post ${i}</text>`;
+        for (let c=0;c<3;c++) s += `<circle cx="${X(i)}" cy="${Yc(c)}" r="20" fill="${COL[c]}" opacity="${known?1:.18}" ${i===cur?'stroke="#fff" stroke-width="2"':''}/><text x="${X(i)}" y="${Yc(c)+5}" text-anchor="middle" font-size="14" font-weight="700" fill="#0e1015">${known?w[i][c]:''}</text>`;
+        if (known) s += `<text x="${X(i)}" y="224" text-anchor="middle" font-size="11" font-family="monospace" fill="#e6e9ef">total ${w[i][0]+w[i][1]+w[i][2]}</text>`; }
+      s += '</svg>';
+      let c;
+      if (k===0) c = 'Paint 4 fence posts with 3 colours; <b>neighbours must differ</b>. <b>ways[i][colour] = ways to paint posts 0..i with post i in that colour.</b> The number in a circle is that count.';
+      else if (cur===0) c = 'Base: post 0 can be any colour, 1 way each.';
+      else if (!fin) c = `Arrows = allowed moves (never the same colour). For post ${cur}:<br>` + [0,1,2].map(cc=>`${NM[cc]} = ${[0,1,2].filter(p=>p!==cc).map(p=>`${NM[p]} ${w[cur-1][p]}`).join(' + ')} = <b>${w[cur][cc]}</b>`).join(' · ');
+      else c = `Totals 3 → 6 → 12 → 24. The state is <b>just the colour of the last post</b>, because that's all the next post needs to know.`;
+      return [s, c];
+    });
   };
   W.picker = el => {
     const P = ['1D few steps back','Unbounded choices','String split','Subsequence','Grid','Interval'];
