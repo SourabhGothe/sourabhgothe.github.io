@@ -33,7 +33,7 @@
   <div class="tog" role="group" aria-label="View"><button class="on" data-view="step">One at a time</button><button data-view="all">Whole page</button></div></div></header>
 <main class="wrap">
 <h1 style="margin-top:22px">Dynamic programming</h1>
-<p class="lede">Recursion that writes its answers down. One recipe, eight shapes.</p>
+<p class="lede">Recursion that writes its answers down. One recipe, eight shapes, each with a worked example.</p>
 <nav class="steps" id="steps"></nav>
 
 <section class="chap" data-t="The idea">
@@ -83,21 +83,69 @@
 <section class="chap" data-t="8 shapes">
   <div class="kicker">5 · Recognise the shape</div>
   <h2>Eight DP shapes Intuit asks</h2>
-  <div class="pat">
-    <div><b>1D: a few steps back</b><small>dp[i] uses dp[i−1], dp[i−2]… "ways to reach step i", "best total up to house i". <i>70, 198</i></small></div>
-    <div><b>Unbounded choices</b><small>dp[amount] tries every coin/item; items reusable. <i>322</i></small></div>
-    <div><b>String split</b><small>dp[i] = can the first i chars be split? Try every last word ending at i. <i>139</i></small></div>
-    <div><b>Subsequence</b><small>dp[i] = best ending at i, look at all j &lt; i. <i>300</i></small></div>
-    <div><b>Grid DP</b><small>Only right/down moves. dp[r][c] from neighbour cells. Sometimes fill backwards from the end. <i>174, 3148</i></small></div>
-    <div><b>Interval / palindrome</b><small>dp[i][j] for substring i..j, built from shorter intervals. <i>647</i></small></div>
-    <div><b>Counting with patterns</b><small>State = the pattern of the previous row/column; count transitions. <i>1411</i></small></div>
-    <div><b>Data-stream / greedy-looking</b><small>Often not DP: heaps or two passes. <i>295 (heap), 135 (two passes)</i></small></div>
-  </div>
+  <div class="eli5">Almost every DP question is one of a few <b>shapes</b>. The shape tells you what dp[…] means and where to look back. <b>Open each card</b>: it says the idea in plain words, works a small example that is <i>not</i> on your list, and gives the words that signal it.</div>
+
+  <details class="grown"><summary>1 · 1D: a few steps back <span class="muted small">· 70, 198</span></summary>
+    <p><b>Plain words:</b> things happen in a line (stairs, houses, days). The answer at position i depends only on the last one or two positions.</p>
+    <p><b>Example (not on your list):</b> stairs with a toll. Step i costs cost[i], and you climb 1 or 2 at a time. Cheapest way to stand on stair i: you came from i−1 or i−2, so <code>dp[i] = cost[i] + min(dp[i−1], dp[i−2])</code>.</p>
+    <p><b>Signals:</b> "step i", "house i", "day i", and you can't take two neighbours or you move 1–2 at a time.</p>
+  </details>
+
+  <details class="grown" open><summary>2 · Unbounded choices <span class="muted small">· 322</span></summary>
+    <p><b>Plain words:</b> you have a <b>menu of options</b> (piece sizes, item weights, denominations) and a <b>target</b> (a length, an amount). You build the target from options, and <b>you may use the same option again and again</b>. That reuse is the "unbounded".</p>
+    <p><b>Example (not on your list):</b> sell a 6 m ribbon. The shop pays ₹1 for a 1 m piece, ₹8 for 3 m, ₹10 for 4 m. Biggest piece first gives 4+1+1 = ₹12. The best is 3+3 = <b>₹16</b>. Greedy can't know the right first cut, so <b>try every option as the last piece</b>: <code>best[L] = max over pieces p ≤ L of price[p] + best[L − p]</code>, filled L = 0, 1, 2, … <b>The next chapter steps through it.</b></p>
+    <p><b>Unbounded vs 0/1:</b> best[6] used best[3], and best[3] already has a 3 m piece, so the 3 m option was reused for free and nothing tracks usage. If you own only <b>one</b> of each item (packing a suitcase), that's <b>0/1 knapsack</b>: the state must also say which items are left, dp[item][capacity].</p>
+    <p><b>Signals:</b> "unlimited supply", "each can be used any number of times", "make up the amount / length / target".</p>
+  </details>
+
+  <details class="grown"><summary>3 · String split <span class="muted small">· 139</span></summary>
+    <p><b>Plain words:</b> cut a string into pieces where each piece must be "valid". Think about the <b>last piece</b>: it ends at position i and starts somewhere before. If the part before it can be handled, so can the whole prefix.</p>
+    <p><b>Example (not on your list):</b> how many ways can the digits "1226" be read as letters, with 1=A … 26=Z? ways[i] = ways to read the first i digits. The last piece is 1 digit (valid if not 0) or 2 digits (valid if 10–26). ways[0]=1 (empty), "1"→1, "12"→2, "122"→3, "1226"→ last "6" gives ways[3]=3, last "26" gives ways[2]=2 → <b>5</b>.</p>
+    <p><b>Signals:</b> "split / segment / break the string into", "every piece must be in the list / valid".</p>
+  </details>
+
+  <details class="grown"><summary>4 · Subsequence <span class="muted small">· 300</span></summary>
+    <p><b>Plain words:</b> pick some elements in order, skipping any you like. Let dp[i] be the best answer for a pick that <b>ends exactly at i</b>, and look back at every j &lt; i that is allowed to come just before i.</p>
+    <p><b>Example (not on your list):</b> the biggest-sum <i>rising</i> pick from [4,1,6,2,9]. dp = [4, 1, 4+6=10, 1+2=3, 10+9=19] → <b>19</b> (4, 6, 9). The answer is the max over all dp[i], not dp[last]. (More in the heaps page, chapter 6.)</p>
+    <p><b>Signals:</b> "subsequence", "longest / best chain", "in order but not necessarily adjacent".</p>
+  </details>
+
+  <details class="grown"><summary>5 · Grid DP <span class="muted small">· 174, 3148</span></summary>
+    <p><b>Plain words:</b> moves only go right/down, so a cell's answer comes from its up/left (or down/right) neighbours. Chapter 4's path counter is this shape.</p>
+    <p><b>Fill backwards</b> when the state is "what do I need <b>from here to the end</b>". The future decides the present, so you start at the goal (heaps page, chapter 7).</p>
+    <p><b>Signals:</b> "only right or down", "from top-left to bottom-right", "minimum needed at the start".</p>
+  </details>
+
+  <details class="grown"><summary>6 · Interval / palindrome <span class="muted small">· 647</span></summary>
+    <p><b>Plain words:</b> dp[i][j] = the answer for the piece from i to j. A long piece's answer uses the same piece <b>without its ends</b>, so fill short pieces first (length 1, then 2, …).</p>
+    <p><b>Example (not on your list):</b> longest palindromic <i>subsequence</i> of "abca". The ends 'a' and 'a' match, so it's 2 + the answer for the inside "bc" (= 1) → <b>3</b> ("aca"). If the ends don't match, drop one end and keep the better result.</p>
+    <p><b>Signals:</b> "substring i..j", "palindrome", "merge / burst / split a range".</p>
+  </details>
+
+  <details class="grown"><summary>7 · Counting with patterns <span class="muted small">· 1411</span></summary>
+    <p><b>Plain words:</b> to count valid colourings, remember <b>just enough about the last column/row</b> to know what may come next. The state is that pattern.</p>
+    <p><b>Example (not on your list):</b> paint n fence posts with 3 colours, no two neighbours the same. ways[i][c] = ways where post i has colour c = sum of ways[i−1][c'] for c' ≠ c. Totals: 3, 6, 12, …</p>
+    <p><b>Signals:</b> "number of ways to paint / tile", "no two adjacent the same", answer mod 10⁹+7.</p>
+  </details>
+
+  <details class="grown"><summary>8 · Looks like DP, often isn't <span class="muted small">· 295, 135</span></summary>
+    <p><b>Plain words:</b> if data arrives one item at a time and you need the answer after each, think <b>heap</b> (295). If each element depends on its neighbours on <b>both</b> sides, think two passes (135).</p>
+  </details>
+
   <div class="try"><p class="hint"><b>Which shape?</b></p><div data-w="picker"></div></div>
 </section>
 
+<section class="chap" data-t="Unbounded, step by step">
+  <div class="kicker">6 · Unbounded choices, worked</div>
+  <h2>The ribbon, one length at a time</h2>
+  <div class="eli5">A 6 m ribbon; the shop pays <b>₹1 for 1 m, ₹8 for 3 m, ₹10 for 4 m</b>, and you may cut any number of each. best[L] = the most money from a ribbon of length L. To get best[L], <b>try each piece as the last cut</b> and add the best for what's left. That leftover is a smaller L you already filled.</div>
+  <div class="try"><p class="hint"><b>Press Step.</b> Yellow = the smaller lengths it looks back at. The winning try is in bold.</p><div data-w="ribbon"></div></div>
+  <div class="lock"><p>The 5 recipe answers: <b>state</b> best[L] = most money for length L · <b>transition</b> max over pieces p ≤ L of price[p] + best[L−p] · <b>base</b> best[0] = 0 · <b>order</b> L = 1 … target · <b>answer</b> best[target]. <b>Time</b> = target × number of options, <b>space</b> = target + 1.</p></div>
+  <div class="trap2"><b>Same shape, different question.</b> The table and the "try every last option" loop stay the same. Read the question to decide <b>what each cell stores</b> before coding; don't copy the ribbon's max blindly.</div>
+</section>
+
 <section class="chap" data-t="Saving memory">
-  <div class="kicker">6 · Follow-ups</div>
+  <div class="kicker">7 · Follow-ups</div>
   <h2>Space optimisation and scale</h2>
   <div class="try"><p class="hint">If dp[i] needs only the last k values, you keep a rolling window. <b>Press Step.</b></p><div data-w="roll"></div></div>
   <div class="trap2"><b>"n is 10⁹."</b> O(n) is too slow → look for a matrix-power recurrence (O(log n)) or a closed form. Say it even if you don't code it.</div>
@@ -107,7 +155,7 @@
 </section>
 
 <section class="chap" data-t="Quiz">
-  <div class="kicker">7 · Test yourself</div>
+  <div class="kicker">8 · Test yourself</div>
   <h2>Recall check</h2>
   <section class="quiz" data-topic="dp">
     <div class="q" data-id="d1"><div class="p">Two properties a problem needs for DP?</div><div class="a">Overlapping sub-problems and optimal substructure.</div></div>
@@ -120,11 +168,13 @@
     <div class="q" data-id="d8"><div class="p">"Minimum steps on a grid moving in 4 directions": DP or BFS?</div><div class="a">BFS: moves go in all directions, so there's no fixed fill order. DP fits when moves are one-directional (right/down).</div></div>
     <div class="q" data-id="d9"><div class="p">Signal words that suggest DP?</div><div class="a">Number of ways, min/max cost, is it possible, longest/shortest subsequence, with a choice at each step.</div></div>
     <div class="q" data-id="d10"><div class="p">Why do some grid DPs fill from the bottom-right backwards?</div><div class="a">When the state is "what do I need from here to the end" (e.g. minimum health needed), the future decides the present, so you compute from the goal back to the start.</div></div>
+    <div class="q" data-id="d11"><div class="p">Unbounded vs 0/1 knapsack: what changes in the state?</div><div class="a">Unbounded: dp[target] only. Options are reusable, so nothing tracks usage. 0/1: each item once, so the state also needs which items are left: dp[item][capacity].</div></div>
+    <div class="q" data-id="d12"><div class="p">Ribbon 6 m, prices 1 m ₹1 / 3 m ₹8 / 4 m ₹10. Why does "biggest piece first" fail, and what does DP do instead?</div><div class="a">Greedy cuts 4+1+1 = ₹12; best is 3+3 = ₹16. DP tries every piece as the last cut: best[L] = max(price[p] + best[L−p]), filled from small L up.</div></div>
   </section>
 </section>
 
 <section class="chap" data-t="Cheat sheet">
-  <div class="kicker">8 · One screen to revise</div>
+  <div class="kicker">9 · One screen to revise</div>
   <h2>Cheat sheet</h2>
   <pre class="code"><span class="c">// top-down template</span>
 <span class="k">unordered_map</span>&lt;<span class="k">int</span>,<span class="k">long long</span>&gt; memo;          <span class="c">// or vector&lt;long long&gt; memo(n+1, -1)</span>
@@ -240,6 +290,27 @@ dp[0] = 0; dp[1] = 1; dp[2] = 1;
     function draw(){ ar.innerHTML = T.map((v,k)=>`<div class="${k===i?'cur':k>=i-3&&k<i?'dep':''}" style="${k<i-3?'opacity:.3':''}">${v}<small>T(${k})</small></div>`).join('');
       st.innerHTML = i>2 ? `T(${i}) = T(${i-1}) + T(${i-2}) + T(${i-3}). Faded cells are never needed again → keep only <b>3 variables</b>.` : 'Base: T(0), T(1), T(2).'; }
     el.querySelector('[data-a=step]').onclick = () => { if (i >= n) return; i++; T.push(T[i-1]+T[i-2]+T[i-3]); draw(); };
+    el.querySelector('[data-a=reset]').onclick = reset; reset();
+  };
+  W.ribbon = el => {
+    const T = 6, PC = [[1,1],[3,8],[4,10]];
+    el.innerHTML = `<div class="ctl2"><button class="btn" data-a="step">Step</button><button class="btn" data-a="all">Fill all</button><button class="btn" data-a="reset">Reset</button></div><div class="arr"></div><div class="stat"></div>`;
+    const ar = el.querySelector('.arr'), st = el.querySelector('.stat');
+    let best, L, deps;
+    function reset(){ best = [0]; L = 0; deps = []; draw(); st.innerHTML = 'Base: best[0] = 0 (nothing to cut, nothing earned). Press Step to fill L = 1.'; }
+    function step(){ if (L >= T) return false; L++; const tries = []; deps = [];
+      for (const [p, pr] of PC) if (p <= L) { tries.push({p, pr, rest: L-p, v: pr + best[L-p]}); deps.push(L-p); }
+      const m = Math.max(...tries.map(t=>t.v)); best.push(m);
+      let won = false;
+      st.innerHTML = `<b>best[${L}]</b>: try each last piece →<br>` + tries.map(t => { const w = !won && t.v===m; if (w) won = true;
+        return `${w?'<b>':''}${t.p} m piece: ₹${t.pr} + best[${t.rest}] (₹${best[t.rest]}) = ₹${t.v}${w?'</b>':''}`; }).join('<br>') +
+        `<br>→ best[${L}] = <b>₹${m}</b>` + (L===T ? `<br><span style="color:var(--good)">Answer ₹${m}: 3 m + 3 m. Greedy (biggest first: 4+1+1) only gets ₹12.</span>` : '');
+      draw(); return true; }
+    function draw(){ let h = ''; for (let k=0;k<=T;k++){ const v = best[k];
+        h += `<div class="${k===L&&L>0?'cur':deps.includes(k)&&k!==L?'dep':''}" style="${v==null?'opacity:.35':''}">${v==null?'?':'₹'+v}<small>L=${k}</small></div>`; }
+      ar.innerHTML = h; }
+    el.querySelector('[data-a=step]').onclick = step;
+    el.querySelector('[data-a=all]').onclick = () => { while (step()); };
     el.querySelector('[data-a=reset]').onclick = reset; reset();
   };
   W.picker = el => {

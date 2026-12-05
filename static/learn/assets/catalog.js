@@ -42,7 +42,7 @@ window.LEARN_CATALOG = [
     {id:'stack', title:'Stacks & monotonic stacks', status:'soon', tags:['next greater','parsing']},
     {id:'graphs', title:'Grids: BFS / DFS and the 5 patterns', status:'ready', href:'dsa/grids.html', q:10, tags:['islands','multi-source bfs']},
     {id:'topo', title:'Topological sort', status:'soon', tags:['kahn','dag']},
-    {id:'dp', title:'Dynamic programming: recipe + 8 shapes', status:'ready', href:'dsa/dp.html', q:10, tags:['memo','tabulation','knapsack']},
+    {id:'dp', title:'Dynamic programming: recipe + 8 shapes', status:'ready', href:'dsa/dp.html', q:12, tags:['memo','tabulation','knapsack']},
     {id:'heaps', title:'Heaps, streams & DP-2 (subsequence, backwards)', status:'ready', href:'dsa/heaps.html', q:10, tags:['priority_queue','top-k','two heaps','percentile','k-way merge','lis','backwards dp']},
     {id:'intervals', title:'Intervals & binary search on answer', status:'soon', tags:['merge','sweep']},
     {id:'complexity', title:'Complexity & amortized analysis', status:'soon', tags:['big-o','amortized']},
