@@ -24,7 +24,7 @@ window.LEARN_CATALOG = [
   ]},
   { id:'dl', title:'Deep learning', icon:'⧉', blurb:'From backprop to transformers.', topics:[
     {id:'dl', title:'Training nets: backprop, optimisers, init, norm, dropout, CNN, bandits', status:'ready', href:'ml/deep-learning.html', q:12, tags:['adam','adamw','momentum','warmup','he init','batchnorm','layernorm','dropout','convolution','lstm','vanishing gradients','bandit','rl']},
-    {id:'transformers', title:'Transformers & attention', status:'soon', tags:['self-attention','positional','kv cache']},
+    {id:'transformers', title:'Transformers in depth: attention, RoPE, KV cache, GQA, FlashAttention, MoE, decoding', status:'ready', href:'ml/transformers.html', q:10, tags:['self-attention','positional','kv cache','rope','gqa','mqa','flashattention','moe','top-p','temperature','speculative decoding','swiglu','rmsnorm']},
     {id:'embeddings', title:'Embeddings & similarity', status:'soon', tags:['cosine','contrastive','ann']},
   ]},
   { id:'genai', title:'GenAI & LLMs', icon:'✦', blurb:'Building real products on top of LLMs.', topics:[

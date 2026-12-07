@@ -1,0 +1,256 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Transformers in depth</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/chapters.css">
+<script src="../assets/learn.js"></script>
+<style>
+  .hook{border-left:4px solid var(--accent);padding:10px 14px;margin:14px 0;font-size:1.08rem;font-weight:600;background:var(--surface);border-radius:0 12px 12px 0}
+  .hook small{display:block;font-size:.7rem;color:var(--faint);font-weight:500;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+  .stat{font-family:var(--mono);margin-top:8px;min-height:2.4em;font-size:.86rem}
+  svg.v{width:100%;max-width:520px;height:auto;display:block;background:var(--surface-2);border-radius:12px;margin:6px 0}
+  svg.v text{font-family:var(--mono);font-size:12px;fill:#e8ecf4}
+  .brow{display:grid;grid-template-columns:1fr auto;gap:0 10px;align-items:center;margin:4px 0;font-size:.88rem}
+  .brow input,.brow select{grid-column:1 / -1;width:100%}
+  .brow b{font-family:var(--mono)}
+  .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:8px 0}
+  .grid3 div{background:var(--surface-2);border:1px solid var(--line);border-radius:8px;padding:6px;text-align:center;font-family:var(--mono);font-size:.8rem}
+  .grid3 small{display:block;color:var(--faint);font-size:.68rem}
+  .grid3 .hi{border-color:var(--accent);background:#22314d}
+  .bars{display:flex;flex-direction:column;gap:4px;margin:8px 0}
+  .bars .r{display:grid;grid-template-columns:64px 1fr 54px;gap:8px;align-items:center;font-family:var(--mono);font-size:.82rem}
+  .bars .t{height:14px;border-radius:4px;background:var(--surface-2);overflow:hidden}
+  .bars .t i{display:block;height:100%;background:var(--accent)}
+  .bars .r.out{opacity:.35}
+  .presets{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}
+</style>
+</head>
+<body data-topic="transformers">
+<header class="top"><div class="wrap"><a class="brand" href="../">Learn<span>.</span></a><span class="crumbs">/ Deep learning / Transformers</span><span class="sp"></span>
+  <div class="tog" role="group" aria-label="View"><button class="on" data-view="step">One at a time</button><button data-view="all">Whole page</button></div></div></header>
+<main class="wrap">
+<h1 style="margin-top:22px">Transformers in depth</h1>
+<p class="lede">The visual companion to Pack 6: attention you can step through, RoPE you can rotate, a KV-cache calculator, and decoding you can tune. Every number matches the pack.</p>
+<nav class="steps" id="steps"></nav>
+
+<section class="chap" data-t="Attention">
+  <div class="kicker">1 · Attention</div>
+  <h2>Attention in 4 steps, with numbers</h2>
+  <div class="hook"><small>Memory hook</small>Score, shrink, softmax, mix.</div>
+  <div class="eli5">Each word holds up a <b>question</b> (query). Every word wears a <b>label</b> (key) and carries <b>content</b> (value). Score how well each label answers the question, turn the scores into percentages, and take that mix of contents.</div>
+  <div class="try"><p class="hint">"the cat sat", d<sub>k</sub> = 2. We compute the output for <b>"sat"</b>, whose query = [1, 0]. <b>Press Step.</b></p><div data-w="attn"></div></div>
+  <div class="lock"><p><b>Formula:</b> softmax(QKᵀ / √d<sub>k</sub>) V. The score matrix is n × n, which is why cost grows with the square of the length. <b>Causal mask:</b> scores for future positions are set to −∞ before the softmax.</p></div>
+  <div class="trap2"><b>Why ÷√d<sub>k</sub>?</b> A dot product of two random d<sub>k</sub>-dim vectors has std √d<sub>k</sub> (≈ 11.3 for 128). Without the divide the softmax is nearly one-hot and gradients vanish. Try it: in the widget, the step-2 note shows what the weights would be without the divide.</div>
+</section>
+
+<section class="chap" data-t="The block">
+  <div class="kicker">2 · The block</div>
+  <h2>Where the parameters live</h2>
+  <div class="lock"><p>Modern block (pre-norm): <code>x = x + Attn(RMSNorm(x))</code>, then <code>x = x + FFN(RMSNorm(x))</code>. The FFN is SwiGLU: <code>W2(SiLU(W1 x) ⊙ W3 x)</code>.</p></div>
+  <table><tr><th>Llama 2 7B, one layer</th><th>Formula</th><th>Params</th></tr>
+  <tr><td>Attention Q, K, V, O</td><td>4 × 4096²</td><td>67.1M</td></tr>
+  <tr><td>SwiGLU FFN</td><td>3 × 4096 × 11,008</td><td>135.3M</td></tr>
+  <tr><td><b>One layer</b></td><td></td><td><b>202.4M</b></td></tr>
+  <tr><td>× 32 layers + embeddings and head (2 × 32,000 × 4096)</td><td></td><td><b>6.74B</b> ✓</td></tr></table>
+  <div class="trap2"><b>Two-thirds of each layer is the FFN.</b> At short contexts most compute is the FFN, not attention. Attention's n² only dominates once n is bigger than roughly d (thousands of tokens).</div>
+</section>
+
+<section class="chap" data-t="RoPE">
+  <div class="kicker">3 · Position</div>
+  <h2>RoPE: rotate by position</h2>
+  <div class="hook"><small>Memory hook</small>Same gap, same angle, same score.</div>
+  <div class="eli5">Imagine every word's query and key as a clock hand. A word at position m has its hand turned by m × θ. When a query meets a key, only the <b>angle between</b> their hands matters, so a word 3 steps back always looks the same, whether it's at the start or deep in the text.</div>
+  <div class="try"><p class="hint">One 2-D pair, q = k = [1, 0] before rotation. Move the positions, or press <b>Shift both +10</b>: the score doesn't change. Then change θ (fast vs slow pairs).</p><div data-w="rope"></div></div>
+  <div class="lock"><p>Real RoPE: dims are split into d/2 pairs; pair i turns by θ<sub>i</sub> = base<sup>−2i/d</sup> per position (base 10,000; Llama 3 uses 500,000). The first pairs spin fast (1 radian per step, for fine local order), the last ones crawl (for long range). Applied to Q and K only, never V. No learned parameters.</p></div>
+  <div class="trap2"><b>Past the trained length</b>, the slow pairs reach angles never seen in training and quality collapses. Fixes: position interpolation (squeeze positions), raising the base (NTK scaling), YaRN (interpolate only the slow pairs), each plus a short long-context fine-tune.</div>
+</section>
+
+<section class="chap" data-t="KV cache">
+  <div class="kicker">4 · Serving memory</div>
+  <h2>KV-cache calculator</h2>
+  <div class="eli5">While writing word by word, the model keeps notes (each past word's K and V) so it doesn't re-read everything. Those notes take GPU memory for every word of every user.</div>
+  <div class="try"><p class="hint">bytes per token = 2 × layers × KV heads × head dim × bytes. Try the presets, then switch Llama 3 8B from GQA (8 KV heads) to full MHA (32).</p><div data-w="kv"></div></div>
+  <div class="lock"><p><b>MHA</b> = one K/V per query head. <b>MQA</b> = a single shared K/V (smallest cache, some quality loss). <b>GQA</b> = groups share (Llama 3 8B: 32 query heads, 8 KV heads → ÷4 cache, ≈ MHA quality). <b>MLA</b> (DeepSeek) caches a small compressed latent instead.</p></div>
+  <div class="trap2"><b>Decode is memory-bound:</b> each new token reads all 16 GB of an 8B model's weights. At 3.35 TB/s that's ≤ ≈ 209 tokens/s for a single user. Batching users shares those reads, which is why throughput needs batching and batching needs KV memory.</div>
+</section>
+
+<section class="chap" data-t="FlashAttention">
+  <div class="kicker">5 · Speed</div>
+  <h2>FlashAttention and online softmax</h2>
+  <div class="eli5">A tiny fast counter (SRAM) and a big slow pantry (GPU memory). Don't carry the whole n × n score table to the pantry; cook it in blocks on the counter, keeping a running total.</div>
+  <div class="try"><p class="hint">Scores arrive in 2 blocks: [2, 1], then [3]. Keep a running max m and a running sum l. <b>Press Step.</b></p><div data-w="online"></div></div>
+  <div class="lock"><p>Result: exact attention, O(n) memory instead of O(n²), 2–4× faster. The backward pass recomputes blocks instead of storing them.</p></div>
+</section>
+
+<section class="chap" data-t="MoE">
+  <div class="kicker">6 · Scale cheaply</div>
+  <h2>Mixture of Experts</h2>
+  <div class="eli5">A receptionist (router) sends each token to the 2 best specialists out of 8. You pay for 2 specialists' work, but all 8 need a desk (memory).</div>
+  <table><tr><th>Model</th><th>Experts</th><th>Total</th><th>Active / token</th></tr>
+  <tr><td>Mixtral 8×7B</td><td>8, top-2</td><td>46.7B</td><td>12.9B</td></tr>
+  <tr><td>DeepSeek-V3</td><td>1 shared + 256, top-8</td><td>671B</td><td>37B</td></tr></table>
+  <div class="trap2"><b>Memory = total, compute = active.</b> Mixtral needs ≈ 94 GB for its weights in bf16 even though each token uses 13B. Also: load balancing (an auxiliary loss, or DeepSeek's bias trick), capacity limits, and all-to-all traffic between GPUs.</div>
+</section>
+
+<section class="chap" data-t="Decoding">
+  <div class="kicker">7 · Picking the next token</div>
+  <h2>Temperature and top-p</h2>
+  <div class="try"><p class="hint">Logits for 4 candidate tokens. Move <b>temperature</b> and <b>top-p</b>. Faded rows are cut by top-p; the rest are renormalised.</p><div data-w="decode"></div></div>
+  <div class="lock"><p><b>Speculative decoding:</b> a small draft model guesses k tokens; the big model checks them all in one pass; accept each with min(1, p<sub>big</sub>/p<sub>draft</sub>). The output distribution is exactly the big model's, just 2–3× faster when the draft is usually right.</p></div>
+  <div class="trap2"><b>T = 0 isn't always deterministic in production:</b> GPU float sums aren't associative, batching changes kernels, and MoE routing can flip on near-ties.</div>
+</section>
+
+<section class="chap" data-t="Quiz">
+  <div class="kicker">8 · Test yourself</div>
+  <h2>Recall check</h2>
+  <section class="quiz" data-topic="transformers">
+    <div class="q" data-id="tf1"><div class="p">Attention formula and the score-matrix shape?</div><div class="a">softmax(QKᵀ/√d_k) V; n × n.</div></div>
+    <div class="q" data-id="tf2"><div class="p">Why divide by √d_k?</div><div class="a">The dot product's variance grows with d_k → saturated softmax → tiny gradients.</div></div>
+    <div class="q" data-id="tf3"><div class="p">Share of a Llama layer's params in the FFN?</div><div class="a">About two-thirds (135M of 202M in Llama 2 7B).</div></div>
+    <div class="q" data-id="tf4"><div class="p">RoPE: what gets rotated, and what does the score depend on?</div><div class="a">Pairs of Q and K dims, by position × θ_i; the score depends only on the relative offset.</div></div>
+    <div class="q" data-id="tf5"><div class="p">KV bytes per token for Llama 3 8B?</div><div class="a">2 × 32 × 8 × 128 × 2 = 128 KiB; 1 GiB for an 8k context.</div></div>
+    <div class="q" data-id="tf6"><div class="p">GQA vs MQA vs MHA in one line?</div><div class="a">MHA: K/V per head; MQA: one shared K/V; GQA: groups share. GQA ≈ MHA quality with a much smaller cache.</div></div>
+    <div class="q" data-id="tf7"><div class="p">FlashAttention: approximate or exact? Key trick?</div><div class="a">Exact. Tiling in SRAM + online softmax, so the n × n matrix is never stored.</div></div>
+    <div class="q" data-id="tf8"><div class="p">MoE memory vs compute?</div><div class="a">Memory for all experts; compute only for the top-k active.</div></div>
+    <div class="q" data-id="tf9"><div class="p">Does speculative decoding change outputs?</div><div class="a">No. The accept/resample rule keeps the big model's exact distribution.</div></div>
+    <div class="q" data-id="tf10"><div class="p">Prefill vs decode bottleneck?</div><div class="a">Prefill: compute (sets TTFT). Decode: memory bandwidth (sets time per token).</div></div>
+  </section>
+</section>
+
+<section class="chap" data-t="Cheat sheet">
+  <div class="kicker">9 · One screen to revise</div>
+  <h2>Cheat sheet</h2>
+  <table><tr><th>Thing</th><th>Number or rule</th></tr>
+  <tr><td>Attention</td><td>softmax(QKᵀ/√d_k)V, O(n²d)</td></tr>
+  <tr><td>Block</td><td>pre-norm, RMSNorm, SwiGLU; FFN ≈ ⅔ of params</td></tr>
+  <tr><td>RoPE</td><td>rotate Q, K by m·θ_i; relative; base 10k → 500k</td></tr>
+  <tr><td>Longer context</td><td>PI, NTK base scaling, YaRN + short fine-tune</td></tr>
+  <tr><td>KV cache</td><td>2·L·H_kv·d_h·bytes per token; Llama 3 8B = 128 KiB</td></tr>
+  <tr><td>GQA</td><td>32 query heads, 8 KV heads in Llama 3 8B</td></tr>
+  <tr><td>Decode ceiling</td><td>bandwidth ÷ weight bytes ≈ 209 tok/s (8B, H100, batch 1)</td></tr>
+  <tr><td>FlashAttention</td><td>exact; O(n) memory; tiling + online softmax</td></tr>
+  <tr><td>MoE</td><td>Mixtral 46.7B total / 12.9B active</td></tr>
+  <tr><td>Decoding</td><td>T sharpens or flattens; top-p keeps the smallest set ≥ p</td></tr></table>
+  <p class="small muted">Full details, a tricky set and the self-quiz: Pack 6 (PDF on Telegram).</p>
+</section>
+
+<div class="nav"><button class="btn" id="prev">← Back</button><button class="btn primary" id="next">Next →</button></div>
+</main>
+<footer class="wrap">Progress is stored only in this browser.</footer>
+<script>
+(function(){
+  const W = window.W = window.W || {};
+  const f3 = x => (Math.abs(x) < 5e-4 ? 0 : x).toFixed(3);
+
+  W.attn = el => {
+    const T = ['the','cat','sat'], K = [[0,1],[1,1],[1,0]], V = [[1,0],[0,2],[2,2]], q = [1,0];
+    const dot = (a,b) => a[0]*b[0]+a[1]*b[1];
+    const raw = K.map(k => dot(q,k)), sc = raw.map(x => x/Math.SQRT2);
+    const sm = a => { const m = Math.max(...a), e = a.map(x => Math.exp(x-m)), s = e.reduce((p,c)=>p+c,0); return e.map(x => x/s); };
+    const w = sm(sc);
+    const out = [0,1].map(d => w.reduce((s,wi,i)=>s+wi*V[i][d],0));
+    const steps = [
+      {row:'q · k', vals: raw, note:'1. <b>Score:</b> dot the query of "sat" with every key: 0, 1, 1.'},
+      {row:'÷ √2', vals: sc, note:'2. <b>Shrink:</b> divide by √d<sub>k</sub> = 1.414 → 0, 0.707, 0.707. (With d<sub>k</sub> = 128 and no divide, scores of std ≈ 11 would make the softmax nearly one-hot.)'},
+      {row:'softmax', vals: w, note:'3. <b>Softmax:</b> e<sup>x</sup> / Σ → 0.198, 0.401, 0.401. They sum to 1.', hi:true},
+      {row:'mix', vals: null, note:`4. <b>Mix the values:</b> 0.198·[1,0] + 0.401·[0,2] + 0.401·[2,2] = <b>[${out[0].toFixed(2)}, ${out[1].toFixed(2)}]</b>. "sat" mostly takes from "cat" and itself.`}];
+    el.innerHTML = `<div class="ctl2"><button class="btn" data-a="step">Step</button><button class="btn" data-a="reset">Reset</button></div>
+      <div class="grid3">${T.map((t,i)=>`<div><small>${t}</small>k=[${K[i]}]<br>v=[${V[i]}]</div>`).join('')}</div>
+      <div data-r="rows"></div><div class="stat"></div>`;
+    const rows = el.querySelector('[data-r=rows]'), st = el.querySelector('.stat'); let i = 0;
+    function render(){
+      rows.innerHTML = steps.slice(0,i).filter(s=>s.vals).map(s => `<div class="grid3">${s.vals.map((v,j)=>`<div class="${s.hi?'hi':''}"><small>${s.row} · ${T[j]}</small>${f3(v)}</div>`).join('')}</div>`).join('');
+      st.innerHTML = i ? steps[i-1].note : 'Press Step.';
+    }
+    el.querySelector('[data-a=step]').onclick = () => { if (i < steps.length) { i++; render(); } };
+    el.querySelector('[data-a=reset]').onclick = () => { i = 0; render(); };
+    render();
+  };
+
+  W.rope = el => {
+    el.innerHTML = `<svg class="v" viewBox="0 0 300 220"></svg>
+      <div class="brow"><span>query position m</span><b data-o="m"></b><input type="range" min="0" max="40" value="2" data-r="m"></div>
+      <div class="brow"><span>key position n</span><b data-o="n"></b><input type="range" min="0" max="40" value="3" data-r="n"></div>
+      <div class="brow"><span>θ per position (degrees)</span><b data-o="t"></b><input type="range" min="1" max="90" value="30" data-r="t"></div>
+      <div class="presets"><button class="btn" data-a="shift">Shift both +10</button><button class="btn" data-a="reset">Reset</button></div><div class="stat"></div>`;
+    const g = s => el.querySelector(s), svg = g('svg');
+    function draw(){
+      const m = +g('[data-r=m]').value, n = +g('[data-r=n]').value, t = +g('[data-r=t]').value;
+      g('[data-o=m]').textContent = m; g('[data-o=n]').textContent = n; g('[data-o=t]').textContent = t + '°';
+      const aq = m*t*Math.PI/180, ak = n*t*Math.PI/180, cx = 150, cy = 110, R = 85;
+      const qx = cx + R*Math.cos(aq), qy = cy - R*Math.sin(aq), kx = cx + R*Math.cos(ak), ky = cy - R*Math.sin(ak);
+      const dotv = Math.cos(aq)*Math.cos(ak) + Math.sin(aq)*Math.sin(ak);
+      svg.innerHTML = `<defs><marker id="rq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#5b8cff"/></marker><marker id="rk" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="#3ecf74"/></marker></defs>
+        <circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#3c4a60" stroke-dasharray="3 4"/>
+        <line x1="${cx}" y1="${cy}" x2="${cx+R+10}" y2="${cy}" stroke="#3c4a60"/>
+        <line x1="${cx}" y1="${cy}" x2="${qx}" y2="${qy}" stroke="#5b8cff" stroke-width="3" marker-end="url(#rq)"/>
+        <line x1="${cx}" y1="${cy}" x2="${kx}" y2="${ky}" stroke="#3ecf74" stroke-width="3" marker-end="url(#rk)"/>
+        <text x="${qx + (qx>cx?6:-34)}" y="${qy + (qy>cy?14:-4)}" style="fill:#5b8cff">q@${m}</text>
+        <text x="${kx + (kx>cx?6:-34)}" y="${ky + (ky>cy?14:-4)}" style="fill:#3ecf74">k@${n}</text>`;
+      g('.stat').innerHTML = `q turned ${((m*t)%360)}°, k turned ${((n*t)%360)}° → gap = (${n} − ${m}) × ${t}° = ${(n-m)*t}° → score q·k = cos(gap) = <b>${f3(dotv)}</b>`;
+    }
+    el.querySelectorAll('input').forEach(x => x.oninput = draw);
+    g('[data-a=shift]').onclick = () => { const a = g('[data-r=m]'), b = g('[data-r=n]'); a.value = Math.min(40, +a.value + 10); b.value = Math.min(40, +b.value + 10); draw(); };
+    g('[data-a=reset]').onclick = () => { g('[data-r=m]').value = 2; g('[data-r=n]').value = 3; g('[data-r=t]').value = 30; draw(); };
+    draw();
+  };
+
+  W.kv = el => {
+    const P = {'Llama 3 8B (GQA)':[32,8,128,2],'Llama 3 8B if MHA':[32,32,128,2],'Llama 2 7B (MHA)':[32,32,128,2],'Llama 3 70B (GQA)':[80,8,128,2]};
+    el.innerHTML = `<div class="presets">${Object.keys(P).map(k=>`<button class="btn" data-p="${k}">${k}</button>`).join('')}</div>
+      <div class="brow"><span>layers</span><b data-o="L"></b><input type="range" min="1" max="96" value="32" data-r="L"></div>
+      <div class="brow"><span>KV heads</span><b data-o="H"></b><input type="range" min="1" max="64" value="8" data-r="H"></div>
+      <div class="brow"><span>head dim</span><b data-o="D"></b><input type="range" min="32" max="256" step="32" value="128" data-r="D"></div>
+      <div class="brow"><span>bytes per number (2 = bf16, 1 = fp8)</span><b data-o="B"></b><input type="range" min="1" max="4" value="2" data-r="B"></div>
+      <div class="brow"><span>context tokens</span><b data-o="C"></b><input type="range" min="1024" max="131072" step="1024" value="8192" data-r="C"></div>
+      <div class="brow"><span>concurrent users</span><b data-o="U"></b><input type="range" min="1" max="128" value="32" data-r="U"></div>
+      <div class="stat"></div>`;
+    const g = s => el.querySelector(s);
+    const fmt = b => b >= 2**30 ? (b/2**30).toFixed(2)+' GiB' : b >= 2**20 ? (b/2**20).toFixed(1)+' MiB' : (b/1024).toFixed(0)+' KiB';
+    function upd(){ const v = {}; ['L','H','D','B','C','U'].forEach(k => { v[k] = +g(`[data-r=${k}]`).value; g(`[data-o=${k}]`).textContent = v[k].toLocaleString(); });
+      const per = 2*v.L*v.H*v.D*v.B, one = per*v.C, all = one*v.U;
+      g('.stat').innerHTML = `per token = 2 × ${v.L} × ${v.H} × ${v.D} × ${v.B} = <b>${fmt(per)}</b><br>one ${v.C.toLocaleString()}-token chat = <b>${fmt(one)}</b> · ${v.U} users = <b>${fmt(all)}</b>`; }
+    el.querySelectorAll('input').forEach(x => x.oninput = upd);
+    el.querySelectorAll('[data-p]').forEach(b => b.onclick = () => { const [L,H,D,B] = P[b.dataset.p]; g('[data-r=L]').value = L; g('[data-r=H]').value = H; g('[data-r=D]').value = D; g('[data-r=B]').value = B; upd(); });
+    upd();
+  };
+
+  W.online = el => {
+    const S = [
+      ['Block 1 = [2, 1]. m = 2. l = e^(2−2) + e^(1−2) = 1 + 0.368 = <b>1.368</b>.', 2, 1.368],
+      ['Block 2 = [3]. New max 3 > 2 → rescale the old sum: 1.368 × e^(2−3) = 1.368 × 0.368 = 0.503.', 3, 0.503],
+      ['Add the new score: 0.503 + e^(3−3) = 0.503 + 1 = <b>1.503</b>.', 3, 1.503],
+      ['Check in one go: e^(−1) + e^(−2) + e^0 = 0.368 + 0.135 + 1 = <b>1.503</b> ✓. Same answer, without ever holding all scores at once.', 3, 1.503]];
+    el.innerHTML = `<div class="ctl2"><button class="btn" data-a="step">Step</button><button class="btn" data-a="reset">Reset</button></div><div class="grid3"><div><small>running max m</small><span data-o="m">–</span></div><div><small>running sum l</small><span data-o="l">–</span></div><div><small>step</small><span data-o="s">0 / 4</span></div></div><div class="stat"></div>`;
+    const g = s => el.querySelector(s); let i = 0;
+    function render(){ if (!i){ g('[data-o=m]').textContent='–'; g('[data-o=l]').textContent='–'; g('.stat').innerHTML='Press Step.'; } else { const s = S[i-1]; g('[data-o=m]').textContent = s[1]; g('[data-o=l]').textContent = s[2].toFixed(3); g('.stat').innerHTML = s[0]; } g('[data-o=s]').textContent = `${i} / ${S.length}`; }
+    g('[data-a=step]').onclick = () => { if (i < S.length) { i++; render(); } };
+    g('[data-a=reset]').onclick = () => { i = 0; render(); };
+    render();
+  };
+
+  W.decode = el => {
+    const tok = ['Paris','Lyon','France','the'], z = [2,1,0,-1];
+    el.innerHTML = `<div class="brow"><span>temperature T</span><b data-o="t"></b><input type="range" min="10" max="300" value="100" data-r="t"></div>
+      <div class="brow"><span>top-p</span><b data-o="p"></b><input type="range" min="10" max="100" value="90" data-r="p"></div>
+      <div class="bars"></div><div class="stat"></div>`;
+    const g = s => el.querySelector(s);
+    function upd(){ const T = +g('[data-r=t]').value/100, P = +g('[data-r=p]').value/100;
+      g('[data-o=t]').textContent = T.toFixed(2); g('[data-o=p]').textContent = P.toFixed(2);
+      const e = z.map(x => Math.exp(x/T)), s = e.reduce((a,b)=>a+b,0), p = e.map(x => x/s);
+      const idx = p.map((v,i)=>i).sort((a,b)=>p[b]-p[a]); let c = 0; const keep = new Set();
+      for (const i of idx) { keep.add(i); c += p[i]; if (c >= P - 1e-9) break; }
+      const ks = [...keep].reduce((a,i)=>a+p[i],0);
+      g('.bars').innerHTML = tok.map((t,i)=>`<div class="r ${keep.has(i)?'':'out'}"><span>${t}</span><span class="t"><i style="width:${100*p[i]}%"></i></span><span>${p[i].toFixed(3)}</span></div>`).join('');
+      g('.stat').innerHTML = `logits [2, 1, 0, −1] ÷ T → softmax. top-p keeps <b>${keep.size}</b> token(s) (cumulative ≥ ${P.toFixed(2)}); after renormalising: ${[...keep].map(i=>tok[i]+' '+(p[i]/ks).toFixed(3)).join(', ')}.`; }
+    el.querySelectorAll('input').forEach(x => x.oninput = upd); upd();
+  };
+})();
+</script>
+<script src="../assets/chapters.js"></script>
+</body>
+</html>
