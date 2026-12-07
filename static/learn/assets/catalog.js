@@ -34,7 +34,7 @@ window.LEARN_CATALOG = [
     {id:'llmeval', title:'LLM evaluation & guardrails', status:'soon', tags:['llm-as-judge','hallucination','safety']},
   ]},
   { id:'design', title:'ML system design', icon:'▦', blurb:'A repeatable way to design ML systems out loud.', topics:[
-    {id:'template', title:'The 8-step design script + LLM platform blocks', status:'ready', href:'design/template.html', q:8, tags:['requirements','metrics','data','serving']},
+    {id:'template', title:'The 8-step design script + LLM platform blocks + GenOS + a worked answer', status:'ready', href:'design/template.html', q:10, tags:['requirements','metrics','data','serving']},
     {id:'cases', title:'Worked case studies', status:'soon', tags:['assistant','document understanding','categorisation']},
   ]},
   { id:'dsa', title:'DSA patterns (C++)', icon:'{ }', blurb:'Patterns, not problems: recognise, then apply.', topics:[

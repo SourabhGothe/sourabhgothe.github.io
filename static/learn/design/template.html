@@ -101,8 +101,33 @@
   <div class="lock"><p>The platform's own metrics: <b>time-to-first-launch for a new team, % of LLM traffic on the platform, incidents, cost per request, eval coverage</b>.</p></div>
 </section>
 
+<section class="chap" data-t="Intuit's GenOS">
+  <div class="kicker">7 · The real-world version</div>
+  <h2>Intuit already built this: GenOS</h2>
+  <div class="eli5">Your Design #1 question ("one framework for every team's GenAI features") is what Intuit actually built and announced in 2023, then extended in 2024 and 2025. Read it <b>after</b> doing your own design, then compare. In the interview, knowing it lets you say "this matches how Intuit structured GenOS" and then go deeper.</div>
+  <table><tr><th>GenOS part (public)</th><th>What it does</th><th>Your Design #1 box</th></tr>
+  <tr><td><b>GenStudio</b></td><td>a sandbox to try many LLMs, Intuit's own and commercial, from one catalog; new models added in days</td><td>model gateway + prompt registry (developer side)</td></tr>
+  <tr><td><b>GenRuntime</b></td><td>grounds LLMs with the right data, knowledge and domain capabilities; since 2025, agents that plan and execute multi-step workflows</td><td>agent runtime + retrieval + tool registry</td></tr>
+  <tr><td><b>GenSRF</b> (within GenRuntime)</td><td>security, risk and fraud guardrails for responsible AI</td><td>guardrails</td></tr>
+  <tr><td><b>GenUX</b></td><td>150+ UI components, widgets and patterns; built-in feedback capture; desktop + mobile</td><td>paved road (SDK) + feedback for eval</td></tr>
+  <tr><td><b>Intuit's own financial LLMs</b></td><td>domain models for tax, accounting and cash flow, alongside commercial ones (2025: Amazon Nova via Bedrock added)</td><td>models behind the gateway</td></tr>
+  <tr><td><b>AI Workbench</b> (2024), <b>Agent Starter Kit</b> (2025)</td><td>an end-to-end development environment; templates for building agents</td><td>adoption: templates, docs, SDK</td></tr></table>
+  <p><b>Intuit Assist</b>, the assistant in TurboTax, QuickBooks, Credit Karma and Mailchimp, is built on GenOS. That's the "12 teams on one platform" story, live.</p>
+  <div class="lock"><p><b>How to use it in the interview:</b> don't recite it. Design from first principles, then add one line: "That's roughly the split Intuit made with GenStudio, GenRuntime and GenUX. Where I'd push further is <i>[evaluation gates / per-tenant identity / cost routing]</i>." That shows you know their world <b>and</b> have your own view.</p></div>
+  <div class="trap2"><b>What the press releases don't tell you</b> (good questions to ask them): how the eval gate works before a team ships, how per-customer data access is enforced in agent tool calls, and how cost is attributed per team. Those are exactly your Design #1 weak spots, so turn them into questions.</div>
+  <p class="small muted">Sources: Intuit press releases and blog (June 2023 launch; Sept 2024 enhancements; June 2025 agentic update). These are company-stated capabilities.</p>
+</section>
+
+<section class="chap" data-t="How it sounds">
+  <div class="kicker">8 · A worked answer</div>
+  <h2>What 40 minutes sound like</h2>
+  <p>Warm-up prompt (not one of your 4 designs): <b>"When a QuickBooks user opens the help panel, show the 5 most useful help articles."</b> <b>Press Next</b> to hear each part as it would be said, and notice the habit each one shows.</p>
+  <div data-w="spoken"></div>
+  <div class="lock"><p><b>The 6 habits:</b> assumptions out loud with numbers · metrics chained business → product → model + guardrails · a baseline before any model · every choice as "X over Y because Z" · check in about every 10 min ("deeper here, or move on?") · Staff level: ownership, rollout, adoption, not just boxes.</p></div>
+</section>
+
 <section class="chap" data-t="Practice">
-  <div class="kicker">7 · Run it</div>
+  <div class="kicker">9 · Run it</div>
   <h2>Practice checklist</h2>
   <p class="muted">Use this for each design session. Tick as you say each one <b>out loud</b> (a timer helps: 40 minutes).</p>
   <div data-w="check"></div>
@@ -110,7 +135,7 @@
 </section>
 
 <section class="chap" data-t="Quiz">
-  <div class="kicker">8 · Test yourself</div>
+  <div class="kicker">10 · Test yourself</div>
   <h2>Recall check</h2>
   <section class="quiz" data-topic="template">
     <div class="q" data-id="s1"><div class="p">The 8 steps in order?</div><div class="a">Clarify, metrics, data, baseline, model, serving, evaluation, monitoring &amp; iteration.</div></div>
@@ -121,6 +146,8 @@
     <div class="q" data-id="s6"><div class="p">Name 6 building blocks of an LLM platform.</div><div class="a">Gateway, prompt registry, retrieval service, tool/agent runtime, guardrails, eval harness, observability, SDK/paved road.</div></div>
     <div class="q" data-id="s7"><div class="p">How do you evaluate an LLM feature before launch?</div><div class="a">Golden set from real queries, rubric, LLM-judge calibrated against human labels, slice analysis, red-team for safety, then online A/B with guardrails.</div></div>
     <div class="q" data-id="s8"><div class="p">What should you monitor after launch?</div><div class="a">Input and prediction drift, latency/cost, quality proxies (feedback, edits, escalations), safety incidents, delayed-label performance.</div></div>
+      <div class="q" data-id="s9"><div class="p">GenOS: name its main parts and map each to a platform box.</div><div class="a">GenStudio (model catalog/sandbox → gateway + prompts), GenRuntime (grounding + agents → runtime, retrieval, tools; GenSRF guardrails), GenUX (UI components + feedback → paved road), Intuit's financial LLMs (models behind the gateway).</div></div>
+    <div class="q" data-id="s10"><div class="p">The 6 habits of a strong design answer?</div><div class="a">Numbers on assumptions; chained metrics + guardrails; baseline first; "X over Y because Z"; check in every ~10 min; Staff-level ownership / rollout / adoption.</div></div>
   </section>
 </section>
 
@@ -130,6 +157,25 @@
 <script>
 (function(){
   const W = window.W = window.W || {};
+
+  W.spoken = el => {
+    const S = [
+      ['0–5','Clarify','"Before designing, a few questions. Users are small-business owners and accountants; I\'ll cover both. The panel knows which page they\'re on. I\'ll assume 5,000 articles updated weekly and 2M panel opens a day: about 25 per second, 5× at tax time. The panel must open in under 200 ms. I\'ll design the no-query case first."','Assumptions out loud, with numbers'],
+      ['5–9','Metrics','"Business goal: fewer support tickets, so the top metric is deflection, the share of panel opens with no ticket in 24 hours. Below it, click-through on the 5 shown. Offline: recall@5, did the article they finally read appear in our 5? Guardrails: p99 under 200 ms, never show a retired article."','Chain: business → product → model + guardrails'],
+      ['9–14','Data','"Logs give page, account type, articles shown, clicks, reading time and later tickets. A click plus 30 seconds of reading is a positive; shown and skipped is a weak negative. One trap: position bias, the top slot gets clicks for being on top."','Labels defined precisely; a trap named'],
+      ['14–17','Baseline','"Day one, no ML: the 5 most-clicked articles per page over 30 days. Cheap, and every model has to beat it."','Baseline before any model'],
+      ['17–24','Model','"Two stages. Retrieve: embed page context and articles, take the top 100; this also covers new articles with no clicks. Rank: gradient-boosted trees on page, account type, article age and past click rate. Trees over a deep model because each page has little data and trees are easier to debug."','X over Y because Z'],
+      ['24–29','Serving','"Article embeddings are computed nightly. I cache the top 5 per page and account type for 10 minutes, so most opens never call the model. If the ranker times out, fall back to the baseline list. Should I go deeper on serving, or move to evaluation?"','Check in with the interviewer'],
+      ['29–34','Evaluation','"Offline: recall@5 on last month, sliced by page and new versus old users. Online: A/B on 5% of traffic for two weeks, deflection as the primary metric, stop early if latency or tickets rise."','Offline filter → online decision'],
+      ['34–38','Monitoring','"Click rate per page, empty-panel rate, latency. Tax season shifts what people ask, so retrain weekly and alert if any page\'s click rate drops 20%."','Drift + concrete alert thresholds'],
+      ['38–40','Trade-offs + ownership','"Caching over live ranking: cheaper, slightly stale, fine for help articles. The support-content team owns article freshness; we own the ranker and its SLO. Next: personalise with the user\'s past tickets."','Staff signal: ownership and next steps']];
+    el.innerHTML = '<div class="ctl2"><button class="btn" data-a="prev">Back</button><button class="btn primary" data-a="next">Next</button></div><div data-r="b"></div>';
+    const box = el.querySelector('[data-r=b]'); let i = 0;
+    function render(){ const s = S[i]; box.innerHTML = `<div class="small muted" style="margin-top:8px">${i+1} / ${S.length} · minutes ${s[0]} · <b>${s[1]}</b></div><div class="say">${s[2]}</div><div class="small"><b>Habit:</b> ${s[3]}</div>`; }
+    el.querySelector('[data-a=next]').onclick = () => { if (i < S.length - 1) { i++; render(); } };
+    el.querySelector('[data-a=prev]').onclick = () => { if (i > 0) { i--; render(); } };
+    render();
+  };
   const STEPS = [
     ['Clarify',5,'#8ab4ff','Users, goal, scale, latency, cost of errors, constraints (privacy, regulation). Write the requirements down where the interviewer can see them.'],
     ['Metrics',4,'#a3c4ff','Business ← product/online ← model/offline, plus guardrails. Say which error is worse.'],
