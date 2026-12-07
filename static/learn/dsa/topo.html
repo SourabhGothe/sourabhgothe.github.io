@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Topological sort</title>
+<link rel="stylesheet" href="../assets/learn.css">
+<link rel="stylesheet" href="../assets/chapters.css">
+<script src="../assets/learn.js"></script>
+<style>
+  svg.g{width:100%;max-width:560px;height:auto;display:block;background:var(--surface-2);border-radius:12px}
+  svg.g text{font-family:var(--mono);font-size:12px}
+  .stat{font-family:var(--mono);margin-top:8px;min-height:2.6em;font-size:.88rem}
+  .arr{display:flex;gap:4px;flex-wrap:wrap;margin:6px 0;min-height:34px}
+  .arr div{padding:5px 8px;border-radius:8px;text-align:center;font-family:var(--mono);font-size:.8rem;background:var(--surface-2);border:1px solid var(--line)}
+  .arr .q{border-color:var(--accent);background:#22314d}
+  .arr .o{border-color:var(--good);background:#1d3326}
+  .lbl{font-size:.8rem;color:var(--muted);margin-top:6px}
+  .hook{border-left:4px solid var(--accent);padding:10px 14px;margin:14px 0;font-size:1.08rem;font-weight:600;background:var(--surface);border-radius:0 12px 12px 0}
+  .hook small{display:block;font-size:.7rem;color:var(--faint);font-weight:500;text-transform:uppercase;letter-spacing:.06em;margin-bottom:2px}
+  .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:.78rem;color:var(--muted);margin:6px 0}
+  .legend span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--c)}
+  .ctl2 label{font-size:.85rem;color:var(--muted);display:inline-flex;gap:6px;align-items:center;margin-left:6px}
+</style>
+</head>
+<body data-topic="topo">
+<header class="top"><div class="wrap"><a class="brand" href="../">Learn<span>.</span></a><span class="crumbs">/ DSA / Topological sort</span><span class="sp"></span>
+  <div class="tog" role="group" aria-label="View"><button class="on" data-view="step">One at a time</button><button data-view="all">Whole page</button></div></div></header>
+<main class="wrap">
+<h1 style="margin-top:22px">Topological sort</h1>
+<p class="lede">Monday evening, 25 min. Put tasks in an order that respects every "this before that" rule, and notice when no such order exists. All code is tested.</p>
+<nav class="steps" id="steps"></nav>
+
+<section class="chap" data-t="The idea">
+  <div class="kicker">1 · The idea</div>
+  <h2>Getting dressed</h2>
+  <div class="hook"><small>Memory hook</small>Socks before shoes. Start with whatever has no "before" left.</div>
+  <div class="eli5">Some clothes must go on before others: <b>socks before shoes</b>, <b>pants before belt</b>, <b>shirt before tie</b>, <b>tie before jacket</b>. You can't start with shoes. You <i>can</i> start with anything nobody is waiting on: socks, undershorts or shirt. Put one on, cross out the rules it satisfied, and look again for things with no rule left.</div>
+  <div class="lock"><p><b>Graph words:</b> each task is a node; "u before v" is an arrow u → v. A <b>topological order</b> lists every node so all arrows point forward. It exists <b>only if there is no cycle</b> (a DAG: directed acyclic graph). There are often <b>many</b> valid orders.</p></div>
+  <svg class="g" viewBox="0 0 400 235" data-static="1"></svg>
+  <p class="small muted">The 9 rules: undershorts → pants, undershorts → shoes, socks → shoes, pants → shoes, pants → belt, shirt → belt, shirt → tie, belt → jacket, tie → jacket.</p>
+</section>
+
+<section class="chap" data-t="Kahn's algorithm">
+  <div class="kicker">2 · The BFS way</div>
+  <h2>Kahn's algorithm: count the blockers</h2>
+  <div class="eli5">Write on each item <b>how many things must go on before it</b> (its <b>in-degree</b>). Everything showing <b>0</b> can go on now, so it goes in a queue. Take one out, put it on, and for each arrow leaving it, <b>subtract 1</b> from the target. Anything that hits 0 joins the queue.</div>
+  <div class="try"><p class="hint"><b>Press Step.</b> The small number on each node = blockers left. Blue = waiting in the queue, green = done, yellow = just taken.</p><div data-w="kahn"></div></div>
+  <div class="lock"><p>Cost: every node enters the queue once and every arrow is crossed once → <b>O(V + E)</b> time, O(V + E) memory for the adjacency list.</p></div>
+</section>
+
+<section class="chap" data-t="Spot a cycle">
+  <div class="kicker">3 · When there is no answer</div>
+  <h2>A cycle means someone waits forever</h2>
+  <div class="eli5">Add a silly rule: <b>jacket before shirt</b>. Now shirt waits for jacket, jacket waits for tie, and tie waits for shirt. None of them ever reaches 0 blockers, so they never enter the queue.</div>
+  <div class="try"><p class="hint">Same widget, with the cycle rule switched on. <b>Press Step until it stops.</b> Red = stuck forever.</p><div data-w="kahncyc"></div></div>
+  <div class="lock"><p><b>The check:</b> after Kahn finishes, if the output has <b>fewer than V</b> nodes, there is a cycle. The stuck nodes (in-degree still &gt; 0) are on a cycle or downstream of one.</p></div>
+</section>
+
+<section class="chap" data-t="C++: Kahn">
+  <div class="kicker">4 · Code</div>
+  <h2>Kahn in C++ (tested)</h2>
+  <pre class="code"><span class="c">// edge {u, v} means "u must come before v"</span>
+<span class="k">vector</span>&lt;<span class="k">int</span>&gt; kahn(<span class="k">int</span> n, <span class="k">const vector</span>&lt;<span class="k">pair</span>&lt;<span class="k">int</span>,<span class="k">int</span>&gt;&gt;&amp; edges) {
+    <span class="k">vector</span>&lt;<span class="k">vector</span>&lt;<span class="k">int</span>&gt;&gt; adj(n);
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; indeg(n, 0);
+    <span class="k">for</span> (<span class="k">auto</span> [u, v] : edges) { adj[u].push_back(v); indeg[v]++; }
+
+    <span class="k">queue</span>&lt;<span class="k">int</span>&gt; q;
+    <span class="k">for</span> (<span class="k">int</span> i = 0; i &lt; n; i++) <span class="k">if</span> (indeg[i] == 0) q.push(i);   <span class="c">// nothing before it</span>
+
+    <span class="k">vector</span>&lt;<span class="k">int</span>&gt; order;
+    <span class="k">while</span> (!q.empty()) {
+        <span class="k">int</span> u = q.front(); q.pop();
+        order.push_back(u);                                  <span class="c">// u is free: do it now</span>
+        <span class="k">for</span> (<span class="k">int</span> v : adj[u])
+            <span class="k">if</span> (--indeg[v] == 0) q.push(v);                <span class="c">// one blocker fewer for v</span>
+    }
+    <span class="k">return</span> order;            <span class="c">// order.size() &lt; n  →  cycle</span>
+}</pre>
+  <p class="small muted">On the dressing graph (nodes numbered undershorts 0, socks 1, shirt 2, pants 3, shoes 4, belt 5, tie 6, jacket 7) it prints: <code>undershorts socks shirt pants tie shoes belt jacket</code> (8 nodes). With the jacket → shirt rule: <code>undershorts socks pants shoes</code> (4 &lt; 8 → cycle).</p>
+  <div class="trap2"><b>Arrow direction slip:</b> decide once what an arrow means ("u before v") and build <code>adj[u].push_back(v); indeg[v]++</code> to match. If the input gives pairs the other way round, flip them <i>when you build the graph</i>, and say so out loud.</div>
+  <div class="trap2"><b>Nodes with no arrows at all</b> still belong in the order. Loop over <b>all n</b> nodes when seeding the queue, not just the ones that appear in edges.</div>
+</section>
+
+<section class="chap" data-t="DFS way">
+  <div class="kicker">5 · The DFS way</div>
+  <h2>DFS with three colours</h2>
+  <div class="eli5">Walk as deep as the arrows go. When a node has <b>nothing left after it</b>, it's "finished": write it on a list. The list fills <b>from the end backwards</b>, so reverse it at the end. If you ever walk into a node that is <b>still on your current path</b> (gray), you've gone in a circle.</div>
+  <div class="try"><p class="hint"><b>Press Step.</b> Gray = on the current path, green = finished. The finish list fills below; the answer is that list reversed.</p><div data-w="dfs"></div></div>
+  <pre class="code"><span class="c">// color: 0 white (unseen), 1 gray (on current path), 2 black (finished)</span>
+<span class="k">bool</span> dfs(<span class="k">int</span> u, <span class="k">const vector</span>&lt;<span class="k">vector</span>&lt;<span class="k">int</span>&gt;&gt;&amp; adj, <span class="k">vector</span>&lt;<span class="k">int</span>&gt;&amp; color, <span class="k">vector</span>&lt;<span class="k">int</span>&gt;&amp; post) {
+    color[u] = 1;
+    <span class="k">for</span> (<span class="k">int</span> v : adj[u]) {
+        <span class="k">if</span> (color[v] == 1) <span class="k">return false</span>;                        <span class="c">// back on my own path → cycle</span>
+        <span class="k">if</span> (color[v] == 0 &amp;&amp; !dfs(v, adj, color, post)) <span class="k">return false</span>;
+    }
+    color[u] = 2;
+    post.push_back(u);                                         <span class="c">// everything after u is already placed</span>
+    <span class="k">return true</span>;
+}
+<span class="c">// call dfs on every white node; then reverse(post) = topological order</span></pre>
+  <p class="small muted">Tested output on the dressing graph: <code>shirt tie socks undershorts pants belt jacket shoes</code>. That's a different order from Kahn's, and also valid.</p>
+  <div class="trap2"><b>Why not just "visited"?</b> A black (finished) node reached again is fine: two paths can share a later task (both undershorts and socks lead to shoes). Only <b>gray</b> means a cycle. One "visited" flag can't tell the two apart.</div>
+  <details class="grown"><summary>Kahn or DFS: which to say in an interview?</summary><p><b>Kahn:</b> iterative (no stack overflow on 10⁵ nodes), the cycle check is just a count, and it gives levels for free (next chapter). <b>DFS:</b> shorter to write when you already have recursive DFS, and natural for "find the cycle itself". Default to Kahn; mention DFS as the alternative.</p></details>
+</section>
+
+<section class="chap" data-t="Variants">
+  <div class="kicker">6 · What follow-ups look like</div>
+  <h2>Four variants on the same skeleton</h2>
+  <div class="lock"><p><b>1. Rounds / levels:</b> process the queue <b>one level at a time</b> (<code>int sz = q.size()</code>, pop sz items). The number of levels = the fewest rounds if unlimited things can happen in parallel.</p></div>
+  <p>Dressing with 4 helping hands: round 1 <code>undershorts socks shirt</code> → round 2 <code>pants tie</code> → round 3 <code>shoes belt</code> → round 4 <code>jacket</code>. <b>4 rounds</b> (tested).</p>
+  <div class="lock"><p><b>2. Critical path (longest path in a DAG):</b> give each task a duration. In topo order, <code>start[v] = max(start[v], finish[u])</code>; <code>finish = start + dur</code>. The biggest finish = the fastest possible total time.</p></div>
+  <p>Durations (minutes) undershorts 1, socks 1, shirt 2, pants 2, shoes 3, belt 1, tie 3, jacket 1 → finish times: pants 3, belt 4, tie 5, shoes 6, jacket 6. <b>Fastest total = 6 minutes</b> (tested). The chain shirt → tie → jacket is critical.</p>
+  <div class="lock"><p><b>3. Smallest order by name:</b> swap the queue for a <b>min-heap</b>. Always take the smallest free item → the lexicographically smallest valid order. Cost O((V + E) log V).</p></div>
+  <div class="lock"><p><b>4. Is the order unique?</b> Only if the queue <b>never holds 2+ items at once</b>. If it ever does, either could go first.</p></div>
+  <div class="trap2"><b>Shortest / longest path in a DAG</b> needs no Dijkstra: relax edges in topological order, O(V + E), and negative weights are fine.</div>
+</section>
+
+<section class="chap" data-t="Where it shows up">
+  <div class="kicker">7 · Real systems</div>
+  <h2>Where you've already used it</h2>
+  <div class="trap2"><b>Tax forms (TurboTax):</b> line 12 = line 7 + line 9; Schedule C feeds Form 1040. Recompute fields in topo order. A cycle in the rules is a bug in the form logic.</div>
+  <div class="trap2"><b>Spreadsheets:</b> when a cell changes, recompute only its dependents, in topo order. "Circular reference" is the cycle check.</div>
+  <div class="trap2"><b>ML pipelines (Airflow, Kubeflow):</b> a DAG of tasks: ingest → features → train → evaluate → deploy. The scheduler runs Kahn-style; each level can run in parallel.</div>
+  <div class="trap2"><b>Build systems and package managers:</b> compile dependencies first (make, Bazel, pip / npm install order).</div>
+  <div class="trap2"><b>Agent planners:</b> an LLM plan as a DAG of tool calls; run independent calls in parallel, one level at a time.</div>
+</section>
+
+<section class="chap" data-t="Which pattern?">
+  <div class="kicker">8 · Recognise it</div>
+  <h2>Topo sort or something else?</h2>
+  <div class="try"><div data-w="picker"></div></div>
+</section>
+
+<section class="chap" data-t="Quiz">
+  <div class="kicker">9 · Test yourself</div>
+  <h2>Recall check</h2>
+  <section class="quiz" data-topic="topo">
+    <div class="q" data-id="t1"><div class="p">When does a topological order exist?</div><div class="a">Only for a directed graph with no cycle (a DAG).</div></div>
+    <div class="q" data-id="t2"><div class="p">Kahn's algorithm in one sentence?</div><div class="a">Queue every node with in-degree 0; pop one, output it, decrement its neighbours' in-degree, and push any that reach 0.</div></div>
+    <div class="q" data-id="t3"><div class="p">How does Kahn's detect a cycle?</div><div class="a">The output has fewer than V nodes: some never reached in-degree 0.</div></div>
+    <div class="q" data-id="t4"><div class="p">Time and memory of Kahn's?</div><div class="a">O(V + E) time, O(V + E) memory.</div></div>
+    <div class="q" data-id="t5"><div class="p">DFS topo: what do you add to the list, and when?</div><div class="a">Add a node when it finishes (post-order), then reverse the list.</div></div>
+    <div class="q" data-id="t6"><div class="p">Why 3 colours instead of a visited flag?</div><div class="a">Gray = on the current path (meeting it again is a cycle); black = finished (meeting it again is fine, a shared descendant).</div></div>
+    <div class="q" data-id="t7"><div class="p">Fewest rounds if unlimited tasks run in parallel?</div><div class="a">The number of BFS levels in Kahn's (process the queue level by level).</div></div>
+    <div class="q" data-id="t8"><div class="p">Lexicographically smallest order: what changes?</div><div class="a">Use a min-heap instead of a queue: O((V + E) log V).</div></div>
+    <div class="q" data-id="t9"><div class="p">How do you check that the order is unique?</div><div class="a">The queue never holds more than one node at a time.</div></div>
+    <div class="q" data-id="t10"><div class="p">Longest path in a DAG with task durations?</div><div class="a">In topo order, start[v] = max over incoming of finish[u]; the answer is the max finish. O(V + E).</div></div>
+  </section>
+</section>
+
+<section class="chap" data-t="Cheat sheet">
+  <div class="kicker">10 · One screen to revise</div>
+  <h2>Cheat sheet</h2>
+  <table><tr><th>Question</th><th>Tool</th><th>Cost</th></tr>
+  <tr><td>Any valid order?</td><td>Kahn (queue of in-degree 0)</td><td>O(V + E)</td></tr>
+  <tr><td>Is it possible at all?</td><td>Kahn: output size == V?</td><td>O(V + E)</td></tr>
+  <tr><td>Find / confirm a cycle</td><td>DFS 3 colours (gray hit)</td><td>O(V + E)</td></tr>
+  <tr><td>Fewest parallel rounds</td><td>Kahn level by level</td><td>O(V + E)</td></tr>
+  <tr><td>Total time with durations</td><td>max-finish DP in topo order</td><td>O(V + E)</td></tr>
+  <tr><td>Smallest order by name</td><td>Kahn with a min-heap</td><td>O((V + E) log V)</td></tr>
+  <tr><td>Unique order?</td><td>queue size never &gt; 1</td><td>O(V + E)</td></tr></table>
+  <p class="small muted">Tonight at 9:30: LC 207, then LC 269. For each one, first say out loud: what is a node, what is an arrow, and which way does it point?</p>
+</section>
+
+<div class="nav"><button class="btn" id="prev">← Back</button><button class="btn primary" id="next">Next →</button></div>
+</main>
+<footer class="wrap">Progress is stored only in this browser.</footer>
+<script>
+(function(){
+  const W = window.W = window.W || {};
+  const N = ['undershorts','socks','shirt','pants','shoes','belt','tie','jacket'];
+  const P = [[70,32],[200,32],[330,32],[70,118],[140,205],[220,118],[330,118],[300,205]];
+  const E0 = [[0,3],[0,4],[1,4],[3,4],[3,5],[2,5],[2,6],[5,7],[6,7]];
+  const CYC = [7,2];
+  const COL = {idle:'#2a3446', q:'#22314d', cur:'#6b5512', done:'#1d3326', stuck:'#3b1f22', gray:'#4a4f5c'};
+  const BOR = {idle:'#3c4a60', q:'#5b8cff', cur:'#f5c542', done:'#3ecf74', stuck:'#ff6b6b', gray:'#c8ccd6'};
+  const ARW = id => `<defs><marker id="${id}" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="context-stroke"/></marker></defs>`;
+  let uid = 0;
+  function draw(svg, edges, state, badge, hot){
+    const id = 'a' + (uid++);
+    let s = ARW(id);
+    edges.forEach(([u,v]) => {
+      const [x1,y1] = P[u], [x2,y2] = P[v];
+      const dx = x2-x1, dy = y2-y1, L = Math.hypot(dx,dy);
+      const ux = dx/L, uy = dy/L;
+      const pad = (ex, ey) => { const tx = Math.abs(ex) > 1e-6 ? 46/Math.abs(ex) : 1e9, ty = Math.abs(ey) > 1e-6 ? 15/Math.abs(ey) : 1e9; return Math.min(tx, ty) + 3; };
+      const a = pad(ux,uy), b = pad(ux,uy);
+      const isHot = hot && hot.some(([p,q]) => p===u && q===v);
+      const isCyc = u===CYC[0] && v===CYC[1];
+      const stroke = isHot ? '#f5c542' : isCyc ? '#ff6b6b' : '#7d8aa3';
+      s += `<line x1="${x1+ux*a}" y1="${y1+uy*a}" x2="${x2-ux*b}" y2="${y2-uy*b}" stroke="${stroke}" stroke-width="${isHot||isCyc?2.4:1.4}" ${isCyc?'stroke-dasharray="5 3"':''} marker-end="url(#${id})"/>`;
+    });
+    N.forEach((n,i) => {
+      const [x,y] = P[i], st = state[i] || 'idle';
+      s += `<rect x="${x-46}" y="${y-15}" width="92" height="30" rx="8" fill="${COL[st]}" stroke="${BOR[st]}" stroke-width="1.6"/>`;
+      s += `<text x="${x}" y="${y+4}" text-anchor="middle" fill="#e8ecf4">${n}</text>`;
+      if (badge && badge[i] !== undefined && badge[i] !== null) {
+        s += `<circle cx="${x+44}" cy="${y-14}" r="9" fill="#111827" stroke="${BOR[st]}"/><text x="${x+44}" y="${y-10}" text-anchor="middle" fill="#e8ecf4" style="font-size:11px">${badge[i]}</text>`;
+      }
+    });
+    svg.innerHTML = s;
+  }
+  // static picture in chapter 1
+  document.querySelectorAll('svg.g[data-static]').forEach(svg => draw(svg, E0, {}, null, null));
+
+  function kahnWidget(withCycle){
+    return el => {
+      const edges = withCycle ? E0.concat([CYC]) : E0;
+      el.innerHTML = `<div class="ctl2"><button class="btn" data-a="step">Step</button><button class="btn" data-a="reset">Reset</button></div>
+        <svg class="g" viewBox="0 0 400 235"></svg>
+        <div class="legend"><span style="--c:${BOR.q}">in queue</span><span style="--c:${BOR.cur}">just taken</span><span style="--c:${BOR.done}">done</span>${withCycle?`<span style="--c:${BOR.stuck}">stuck</span>`:''}</div>
+        <div class="lbl">queue (front on the left)</div><div class="arr" data-r="q"></div>
+        <div class="lbl">output order</div><div class="arr" data-r="o"></div><div class="stat"></div>`;
+      const svg = el.querySelector('svg'), qr = el.querySelector('[data-r=q]'), or = el.querySelector('[data-r=o]'), st = el.querySelector('.stat');
+      let indeg, q, out, state, finished;
+      const adj = N.map(() => []); edges.forEach(([u,v]) => adj[u].push(v));
+      function paint(hot, msg){
+        draw(svg, edges, state, indeg, hot);
+        qr.innerHTML = q.map(i => `<div class="q">${N[i]}</div>`).join('') || '<div>empty</div>';
+        or.innerHTML = out.map(i => `<div class="o">${N[i]}</div>`).join('');
+        st.innerHTML = msg;
+      }
+      function reset(){
+        indeg = N.map(() => 0); edges.forEach(([u,v]) => indeg[v]++);
+        q = []; out = []; state = {}; finished = false;
+        N.forEach((_,i) => { if (indeg[i] === 0) { q.push(i); state[i] = 'q'; } });
+        paint(null, `Start: in-degree 0 → queue: ${q.map(i=>N[i]).join(', ')}.${withCycle?' The dashed red arrow is the silly rule jacket → shirt.':''}`);
+      }
+      el.querySelector('[data-a=reset]').onclick = reset;
+      el.querySelector('[data-a=step]').onclick = () => {
+        if (finished) return;
+        Object.keys(state).forEach(k => { if (state[k] === 'cur') state[k] = 'done'; });
+        if (!q.length) {
+          finished = true;
+          if (out.length === N.length) { paint(null, `Done: <b>${out.length} of ${N.length}</b> placed → a valid order, no cycle.`); }
+          else {
+            N.forEach((_,i) => { if (!out.includes(i)) state[i] = 'stuck'; });
+            paint(null, `Queue empty but only <b>${out.length} of ${N.length}</b> placed → <b>cycle</b>. Stuck: ${N.filter((_,i)=>!out.includes(i)).join(', ')} (blockers never reach 0).`);
+          }
+          return;
+        }
+        const u = q.shift(); out.push(u); state[u] = 'cur';
+        const freed = [], notes = [];
+        adj[u].forEach(v => { indeg[v]--; notes.push(`${N[v]} ${indeg[v]+1}→${indeg[v]}`); if (indeg[v] === 0) { q.push(v); state[v] = 'q'; freed.push(N[v]); } });
+        paint(adj[u].map(v => [u,v]), `Take <b>${N[u]}</b>. ${notes.length ? 'Blockers: ' + notes.join(', ') + '.' : 'Nothing waits on it.'} ${freed.length ? 'Now free → queue: <b>' + freed.join(', ') + '</b>.' : ''}`);
+      };
+      reset();
+    };
+  }
+  W.kahn = kahnWidget(false);
+  W.kahncyc = kahnWidget(true);
+
+  W.dfs = el => {
+    el.innerHTML = `<div class="ctl2"><button class="btn" data-a="step">Step</button><button class="btn" data-a="reset">Reset</button></div>
+      <svg class="g" viewBox="0 0 400 235"></svg>
+      <div class="legend"><span style="--c:${BOR.gray}">gray: on current path</span><span style="--c:${BOR.done}">finished</span></div>
+      <div class="lbl">finish list (post-order)</div><div class="arr" data-r="p"></div>
+      <div class="lbl">answer = finish list reversed</div><div class="arr" data-r="r"></div><div class="stat"></div>`;
+    const svg = el.querySelector('svg'), pr = el.querySelector('[data-r=p]'), rr = el.querySelector('[data-r=r]'), st = el.querySelector('.stat');
+    const adj = N.map(() => []); E0.forEach(([u,v]) => adj[u].push(v));
+    // precompute events
+    const ev = []; const color = N.map(() => 0);
+    function go(u, path){ color[u] = 1; ev.push({t:'enter', u, path: path.concat(u)});
+      for (const v of adj[u]) { if (color[v] === 2) ev.push({t:'skip', u, v, path: path.concat(u)}); else if (color[v] === 0) go(v, path.concat(u)); }
+      color[u] = 2; ev.push({t:'finish', u, path}); }
+    N.forEach((_,i) => { if (color[i] === 0) { ev.push({t:'root', u:i}); go(i, []); } });
+    let k, state, post;
+    function reset(){ k = 0; state = {}; post = []; draw(svg, E0, state, null, null); pr.innerHTML = ''; rr.innerHTML = ''; st.innerHTML = 'Start a DFS from each unseen node, in order: undershorts, socks, shirt, …'; }
+    el.querySelector('[data-a=reset]').onclick = reset;
+    el.querySelector('[data-a=step]').onclick = () => {
+      if (k >= ev.length) return;
+      const e = ev[k++]; let msg = '', hot = null;
+      if (e.t === 'root') msg = `New DFS from <b>${N[e.u]}</b> (still unseen).`;
+      if (e.t === 'enter') { state[e.u] = 'gray'; const p = e.path; if (p.length > 1) hot = [[p[p.length-2], e.u]]; msg = `Enter <b>${N[e.u]}</b> → gray. Path: ${p.map(i=>N[i]).join(' → ')}`; }
+      if (e.t === 'skip') { hot = [[e.u, e.v]]; msg = `${N[e.u]} → <b>${N[e.v]}</b> is already finished (green): fine, not a cycle. Skip.`; }
+      if (e.t === 'finish') { state[e.u] = 'done'; post.push(e.u); msg = `<b>${N[e.u]}</b> has nothing unfinished after it → finished, add to the list.`; }
+      draw(svg, E0, state, null, hot);
+      pr.innerHTML = post.map(i => `<div>${N[i]}</div>`).join('');
+      if (k >= ev.length) { rr.innerHTML = post.slice().reverse().map(i => `<div class="o">${N[i]}</div>`).join(''); msg += ' <b>Done.</b> Reverse the list → a valid order.'; }
+      st.innerHTML = msg;
+    };
+    reset();
+  };
+
+  W.picker = el => {
+    const OPTS = ['Topological sort','BFS shortest path','Union-Find','Dijkstra'];
+    const Q = [
+      ['Run 30 data-pipeline jobs; some need others\' outputs first. In what order?',0],
+      ['Fewest moves for a knight from one square to another on a chessboard.',1],
+      ['Are these 2 accounts connected through any chain of shared phone numbers?',2],
+      ['Cheapest route between two cities with different road tolls.',3],
+      ['A spreadsheet reports "circular reference". How would you detect it?',0],
+      ['Fewest weeks to finish a home renovation where some jobs need others done first, with unlimited workers.',0],
+      ['Group 1M transactions into clusters of "same merchant" given matching pairs.',2],
+      ['Shortest time for an email to reach everyone in a network with per-link delays.',3]];
+    let i = 0, score = 0; const box = document.createElement('div'); el.appendChild(box);
+    function show(){ if (i>=Q.length){ box.innerHTML = `<div class="panel">Score <b>${score} / ${Q.length}</b>. <button class="btn" id="again">Again</button></div>`; box.querySelector('#again').onclick = () => { i=0; score=0; show(); }; return; }
+      box.innerHTML = `<div class="panel"><div class="small muted">${i+1} / ${Q.length}</div><div style="margin:4px 0 6px">${Q[i][0]}</div><div class="picker">${OPTS.map((p,j)=>`<button class="btn" data-j="${j}">${p}</button>`).join('')}</div></div>`;
+      box.querySelectorAll('[data-j]').forEach(b => b.onclick = () => { const j = +b.dataset.j, ok = j===Q[i][1]; if (ok) score++;
+        b.classList.add(ok?'right':'wrong'); box.querySelector(`[data-j="${Q[i][1]}"]`).classList.add('right');
+        box.querySelectorAll('[data-j]').forEach(x=>x.disabled=true); setTimeout(()=>{ i++; show(); }, ok?600:1600); }); }
+    show();
+  };
+})();
+</script>
+<script src="../assets/chapters.js"></script>
+</body>
+</html>
