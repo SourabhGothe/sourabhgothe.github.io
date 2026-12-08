@@ -30,7 +30,7 @@ window.LEARN_CATALOG = [
   { id:'genai', title:'GenAI & LLMs', icon:'✦', blurb:'Building real products on top of LLMs.', topics:[
     {id:'llmtrain', title:'Pretraining, SFT, RLHF, DPO', status:'ready', href:'genai/llm-training.html', q:12, tags:['alignment','reward model']},
     {id:'finetune', title:'RAG, fine-tuning, LoRA & serving', status:'ready', href:'genai/rag-finetune.html', q:12, tags:['rag','chunking','retrieval','rerank','hybrid search','lora','qlora','peft','vllm','quantization','int8','batching','kv cache']},
-    {id:'agents', title:'Agents {id:'agents', title:'Agents & tool calling', status:'soon', tags:['react','memory','planning']} tool calling: the loop, workflows, context, prompts, eval, injection, MCP', status:'ready', href:'genai/agents.html', q:12, tags:['react','memory','planning','tool calling','function calling','prompt injection','guardrails','llm-as-judge','pass^k','mcp','prompt engineering']},
+    {id:'agents', title:'Agents & tool calling: the loop, workflows, context, prompts, eval, injection, MCP', status:'ready', href:'genai/agents.html', q:12, tags:['react','memory','planning','tool calling','function calling','prompt injection','guardrails','llm-as-judge','pass^k','mcp','prompt engineering']},
     {id:'llmeval', title:'LLM evaluation & guardrails', status:'soon', tags:['llm-as-judge','hallucination','safety']},
   ]},
   { id:'design', title:'ML system design', icon:'▦', blurb:'A repeatable way to design ML systems out loud.', topics:[
